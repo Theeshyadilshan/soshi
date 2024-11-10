@@ -1,0 +1,60 @@
+"use client";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import SideBarNavSmallItem from "./SideBarNavSmallItem";
+import { useSidebarStore } from "@/store/useSideBarStore";
+import {
+  ReaderIcon,
+  ChatBubbleIcon,
+  ArchiveIcon,
+  PersonIcon,
+  GearIcon,
+} from "@radix-ui/react-icons";
+import SideBarContent from "./SideBarContent";
+
+const sidebarVariants = {
+  open: { width: 302 },
+  closed: { width: 100 },
+};
+
+export default function SideBar() {
+  const { isOpen } = useSidebarStore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true); 
+  }, []);
+
+  return (
+    <div className="max-md:hidden mt-28">
+      {isOpen ? (
+        <motion.div
+          initial={mounted ? "closed" : false} 
+          animate="open"
+          exit="closed"
+          variants={sidebarVariants}
+          transition={{ duration: 0.3 }}
+          className="w-[302px] px-4 py-4 fixed overflow-y-auto h-[85vh]"
+        >
+          <SideBarContent />
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={mounted ? "open" : false}
+          animate="closed"
+          exit="open"
+          variants={sidebarVariants}
+          transition={{ duration: 0.3 }}
+          className="py-5 overflow-y-auto px-3  h-[85vh] fixed w-[302px]"
+        >
+          <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
+          <SideBarNavSmallItem href="/" Icon={ArchiveIcon} text="Shorts" />
+          <SideBarNavSmallItem href="/posts" Icon={ReaderIcon} text="Post" />
+          <SideBarNavSmallItem href="/" Icon={ChatBubbleIcon} text="Chat" />
+          <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
+          <SideBarNavSmallItem href="/" Icon={GearIcon} text="Settings" />
+        </motion.div>
+      )}
+    </div>
+  );
+}
