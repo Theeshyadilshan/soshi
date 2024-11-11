@@ -6,6 +6,6 @@ type SidebarState = {
 };
 
 export const useSidebarStore = create<SidebarState>((set) => ({
-  isOpen: false,
+  isOpen: true,
   toggleSidebar: () => set((state) => ({ isOpen: !state.isOpen })),
 }));

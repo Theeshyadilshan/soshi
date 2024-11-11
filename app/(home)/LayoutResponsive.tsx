@@ -12,10 +12,13 @@ export default function LayoutResponsive({
   return (
     <div
       className={`mt-28 ${
-        isOpen ? "w-[calc(100%-302px)]" : "w-[calc(100%-100px)]"
-      } transition-width duration-300 ml-auto `}
+        isOpen ? "md:w-[calc(100%-302px)]" : "md:w-[calc(100%-100px)]"
+      } transition-width duration-300 md:ml-auto `}
     >
-      {children}
+        <div className="max-w-[1400px] mx-auto">
+           {children}  
+        </div>
+     
     </div>
   );
 }
