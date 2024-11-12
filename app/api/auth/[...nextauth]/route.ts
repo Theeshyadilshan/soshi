@@ -1,33 +1,40 @@
 import NextAuth, { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { NextAuthOptions } from "next-auth";
+import { signInUser } from "@/actions/user";
 
-const authOptions: NextAuthOptions = {
+export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "text", placeholder: "your-email@example.com" },
-        password: { label: "Password", type: "password" }
+        email: {
+          label: "Email",
+          type: "text",
+          placeholder: "your-email@example.com",
+        },
+        password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
         if (!credentials) return null;
 
-        const res = await fetch("https://your-api.com/authenticate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: credentials.email,
-            password: credentials.password,
-          }),
+        const response = await signInUser({
+          email: credentials.email,
+          password: credentials.password,
         });
 
-        const user = await res.json();
-
-        if (res.ok && user) {
-          return user;
+        if (response?.success && response.user) {
+          return {
+            id: response.user.id.toString(), 
+            name: response.user.name,
+            username:response.user.username,
+            email: response.user.email,
+            image: response.user.image,
+          };
         }
-        return null; 
+
+        throw new Error(response?.error || "Invalid email or password");
       },
     }),
   ],
@@ -46,7 +53,7 @@ const authOptions: NextAuthOptions = {
     },
   },
   pages: {
-    signIn: "/signin", 
+    signIn: "/signin",
   },
 };
 

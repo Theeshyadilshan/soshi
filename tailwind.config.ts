@@ -12,6 +12,8 @@ export default {
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        hoverBlue:'#a9def959',
+        cusBlue:'#A9DEF9',
         primary: {
           DEFAULT: "#1D5C96", // Added primary color
           foreground: "hsl(var(--primary-foreground))",

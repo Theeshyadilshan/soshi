@@ -11,6 +11,7 @@ import {
   GearIcon,
 } from "@radix-ui/react-icons";
 import SideBarContent from "./SideBarContent";
+import { useSession } from "next-auth/react";
 
 const sidebarVariants = {
   open: { width: 302 },
@@ -20,16 +21,17 @@ const sidebarVariants = {
 export default function SideBar() {
   const { isOpen } = useSidebarStore();
   const [mounted, setMounted] = useState(false);
+  const { data } = useSession();
 
   useEffect(() => {
-    setMounted(true); 
+    setMounted(true);
   }, []);
 
   return (
     <div className="max-md:hidden mt-28">
       {isOpen ? (
         <motion.div
-          initial={mounted ? "closed" : false} 
+          initial={mounted ? "closed" : false}
           animate="open"
           exit="closed"
           variants={sidebarVariants}
@@ -50,9 +52,13 @@ export default function SideBar() {
           <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
           <SideBarNavSmallItem href="/" Icon={ArchiveIcon} text="Shorts" />
           <SideBarNavSmallItem href="/posts" Icon={ReaderIcon} text="Post" />
-          <SideBarNavSmallItem href="/" Icon={ChatBubbleIcon} text="Chat" />
-          <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
-          <SideBarNavSmallItem href="/" Icon={GearIcon} text="Settings" />
+          {data?.user && (
+            <div>
+              <SideBarNavSmallItem href="/" Icon={ChatBubbleIcon} text="Chat" />
+              <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
+              <SideBarNavSmallItem href="/" Icon={GearIcon} text="Settings" />
+            </div>
+          )}
         </motion.div>
       )}
     </div>

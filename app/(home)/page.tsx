@@ -1,8 +1,14 @@
+'use client'
+import { useSession } from "next-auth/react";
 
 export default function Home() {
+  const { data: session,status } = useSession();
+  console.log(session,status);
+  
   return (
     <div>
-      hello
+      gg
+      {session?.user?.email}
     </div>
   );
 }

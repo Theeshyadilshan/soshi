@@ -11,9 +11,9 @@ export default function LayoutResponsive({
 
   return (
     <div
-      className={`mt-28 ${
+      className={`md:mt-28 mt-24 ${
         isOpen ? "md:w-[calc(100%-302px)]" : "md:w-[calc(100%-100px)]"
-      } transition-width duration-300 md:ml-auto `}
+      } transition-width duration-300 md:ml-auto w-full`}
     >
         <div className="max-w-[1400px] mx-auto">
            {children}  

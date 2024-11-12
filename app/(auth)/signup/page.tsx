@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import React from "react";
+import React, { useState } from "react";
 import SignUpImg from "@/public/assets/signup.png";
 import Logo from "@/public/assets/logo.png";
 import Link from "next/link";
@@ -10,18 +10,35 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatedError } from "@/components/AnimatedError";
 import { SignUpFormData, signUpSchema } from "@/schema/signUpSchema";
+import { signUpUser } from "@/actions/user";
+import { toast } from "@/hooks/use-toast";
 
 export default function Page() {
+  const [isLoading, setIsLoading] = useState(false);
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
   });
 
-  const onSubmit = (data: SignUpFormData) => {
-    console.log("Form data:", data);
+  const onSubmit = async (data: SignUpFormData) => {
+    setIsLoading(true);
+    const response = await signUpUser(data);
+    setIsLoading(false);
+
+    if (response.success) {
+      toast({
+        description: "User created successfully!",
+      });
+      reset()
+    } else {
+      toast({
+        description: response.error,
+      });
+    }
   };
 
   return (
@@ -94,7 +111,7 @@ export default function Page() {
                   {errors.confirmPassword?.message}
                 </AnimatedError>
               </div>
-              <PrimaryButton className="w-fit mt-7 mx-auto" type="submit">
+              <PrimaryButton className="w-fit mt-7 mx-auto" type="submit" disabled={isLoading}>
                 SIGN UP
               </PrimaryButton>
             </form>

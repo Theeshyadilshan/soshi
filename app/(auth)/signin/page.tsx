@@ -1,18 +1,22 @@
 "use client";
 import Image from "next/image";
-import React from "react";
+import React, { useState } from "react";
 import SignInImg from "@/public/assets/signin.png";
 import Logo from "@/public/assets/logo.png";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "@/components/PrimaryButton";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatedError } from "@/components/AnimatedError";
 import { LoginFormData, loginSchema } from "@/schema/signInSchema";
+import { signIn } from "next-auth/react";
+import { toast } from "@/hooks/use-toast";
+
 
 export default function Page() {
+  const [isLoading, setIsLoading] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -21,8 +25,22 @@ export default function Page() {
     resolver: zodResolver(loginSchema),
   });
 
-  const onSubmit = (data: LoginFormData) => {
-    console.log("Form data:", data);
+  const onSubmit =async (data: LoginFormData) => {
+    setIsLoading(true)
+    const result = await signIn("credentials", {
+      redirect: false,
+      email:data.email,
+      password:data.password,
+      callbackUrl:'/'
+    });
+    setIsLoading(false)
+    if(result?.error){
+      toast({
+        description: result.error,
+      });
+    }else{
+      window.location.href = "/signin";
+    }
   };
 
   return (
@@ -73,7 +91,7 @@ export default function Page() {
                   {errors.password?.message}
                 </AnimatedError>
               </div>
-              <PrimaryButton className="w-fit mt-7 mx-auto">
+              <PrimaryButton className="w-fit mt-7 mx-auto" disabled={isLoading}>
                 LOGIN
               </PrimaryButton>
             </form>
