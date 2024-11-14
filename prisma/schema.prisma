@@ -19,6 +19,18 @@ model User {
   username  String   @unique
   email     String   @unique
   image     String?
-  password  String   
+  password  String
   createdAt DateTime @default(now())
+
+  posts Post[]
+}
+
+model Post {
+  id          Int      @id @default(autoincrement())
+  image       String?
+  description String
+  createdAt   DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
 }
