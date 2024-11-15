@@ -10,11 +10,12 @@ import {
   createPostSchema,
 } from "@/schema/createPostSchema";
 import { AnimatedError } from "@/components/AnimatedError";
-import { createPost } from "@/actions/posts";
 import { toast } from "@/hooks/use-toast";
+import { usePostStore } from "@/store/usePostStore";
 
 export default function CreatePostForm() {
   const [isLoading, setIsLoading] = useState(false);
+  const { createPost,createError } = usePostStore();
 
   const {
     register,
@@ -34,20 +35,16 @@ export default function CreatePostForm() {
 
   const onSubmit: SubmitHandler<CreatePostFormData> = async (data) => {
     setIsLoading(true);
-    const response = await createPost(data);
+    const success = await createPost(data);
     setIsLoading(false);
 
-    if (response.success) {
+    if (success) {
       toast({
         description: "Post created successfully!",
       });
       reset();
       removeImage();
-    } else {
-      toast({
-        description: response.error,
-      });
-    }
+    } 
   };
 
   const handleImagePreview = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,6 +115,9 @@ export default function CreatePostForm() {
       ></textarea>
       <AnimatedError isVisible={!!errors.description}>
         {errors.description?.message}
+      </AnimatedError>
+      <AnimatedError isVisible={!!createError}>
+        {createError}
       </AnimatedError>
     </form>
   );

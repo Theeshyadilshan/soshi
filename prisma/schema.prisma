@@ -33,4 +33,22 @@ model Post {
 
   userId Int
   user   User @relation(fields: [userId], references: [id])
+
+  likes PostLike[]
+
+  disLikes PostDisLike[]
+}
+
+model PostLike {
+  id     Int    @id @default(autoincrement())
+  userId String
+  postId Int
+  post   Post   @relation(fields: [postId], references: [id])
+}
+
+model PostDisLike {
+  id     Int    @id @default(autoincrement())
+  userId String
+  postId Int
+  post   Post   @relation(fields: [postId], references: [id])
 }

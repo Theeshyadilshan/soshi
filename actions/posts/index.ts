@@ -3,22 +3,21 @@
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/prisma";
 import { uploadFile } from "@/lib/storage";
+import { formatError } from "@/lib/utils";
 import {
   CreatePostFormData,
   createPostSchema,
 } from "@/schema/createPostSchema";
 import { getServerSession } from "next-auth";
-import { z } from "zod";
 
-export const createPost = async (data: CreatePostFormData) => {
+export const createPostAction = async (data: CreatePostFormData) => {
   try {
-    const session=await getServerSession(authOptions)
+    const session = await getServerSession(authOptions);
 
     if (!session?.user) {
-        return { success: false, error: "User not authenticated" };
-      }
+      return { success: false, error: "User not authenticated" };
+    }
     const validatedData = createPostSchema.parse(data);
-
 
     let imageUrl: string | null = null;
     if (validatedData.image) {
@@ -29,31 +28,34 @@ export const createPost = async (data: CreatePostFormData) => {
       data: {
         image: imageUrl,
         description: validatedData.description,
-        user: { connect: { id: +session?.user.id } }
+        user: { connect: { id: +session?.user.id } },
+      },
+      include: {
+        user: true,
+        likes: true,
+        disLikes: true,
       },
     });
     return { success: true, post };
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return {
-        success: false,
-        error: error.errors.map((e) => e.message).join(", "),
-      };
-    }
-    return { success: true, error: "Failed to create post" };
+    return { success: false, error: formatError(error) };
   }
 };
-export const getPosts=async()=>{
+export const getPostsAction = async () => {
   try {
     const posts = await prisma.post.findMany({
       include: {
         user: true,
+        likes: true,
+        disLikes: true,
+      },
+      orderBy: {
+        createdAt: "desc",
       },
     });
-    
+
     return { success: true, posts };
   } catch (error) {
-    return { success: true, error: "Failed to fetch posts" };
-    
+    return { success: false, error: formatError(error) };
   }
-}
+};

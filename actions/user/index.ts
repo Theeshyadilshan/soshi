@@ -1,5 +1,6 @@
 "use server";
 import  prisma  from "@/lib/prisma"; 
+import { formatError } from "@/lib/utils";
 import { LoginFormData, loginSchema } from "@/schema/signInSchema";
 import { SignUpFormData, signUpSchema } from "@/schema/signUpSchema";
 import bcrypt from "bcrypt"; 
@@ -20,10 +21,7 @@ export const signUpUser = async (data: SignUpFormData) => {
     });
     return { success: true, user };
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.errors.map((e) => e.message).join(", ") };
-    }
-    return { success: false, error: "Failed to create user" };
+    return { success: false, error: formatError(error) };
   }
 };
 
@@ -48,9 +46,6 @@ export const signInUser = async (data: LoginFormData) => {
   
       return { success: true, user };
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return { success: false, error: error.errors.map((e) => e.message).join(", ") };
-      }
-      return { success: false, error: "Failed to sign in" };
+      return { success: false, error: formatError(error) };
     }
   };

@@ -2,14 +2,13 @@
 import { usePostStore } from "@/store/usePostStore";
 import React, { useEffect } from "react";
 import PostCard from "./PostCard";
+import { AnimatedError } from "@/components/AnimatedError";
 
 export default function AllPosts() {
   const { loading, posts, error, fetchPosts } = usePostStore();
   useEffect(() => {
     fetchPosts();
   }, []);
-  console.log(posts);
-
   return (
     <div className="my-5">
       {posts.map((post) => (
@@ -20,9 +19,13 @@ export default function AllPosts() {
           name={post.user.name}
           username={post.user.username}
           profileImage={post.user.image}
+          likes={post.likes}
+          disLikes={post.disLikes}
         />
       ))}
-
+      <AnimatedError isVisible={!!error}>
+        {error}
+      </AnimatedError>
     </div>
   );
 }
