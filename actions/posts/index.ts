@@ -59,3 +59,88 @@ export const getPostsAction = async () => {
     return { success: false, error: formatError(error) };
   }
 };
+export const toggleLike = async (postId: number) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    const existingLike = await prisma.postLike.findUnique({
+      where: {
+        postId_userId: { postId, userId },
+      },
+    });
+
+    if (existingLike) {
+      await prisma.postLike.delete({
+        where: {
+          id: existingLike.id,
+        },
+      });
+    } else {
+      await prisma.postDisLike.deleteMany({
+        where: {
+          postId,
+          userId,
+        },
+      });
+      await prisma.postLike.create({
+        data: {
+          postId,
+          userId,
+        },
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const toggleDisLike = async (postId: number) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+    const existingDisLike = await prisma.postDisLike.findUnique({
+      where: {
+        postId_userId: { postId, userId },
+      },
+    });
+
+    if (existingDisLike) {
+      await prisma.postDisLike.delete({
+        where: {
+          id: existingDisLike.id,
+        },
+      });
+    } else {
+      await prisma.postLike.deleteMany({
+        where: {
+          postId,
+          userId,
+        },
+      });
+
+      await prisma.postDisLike.create({
+        data: {
+          postId,
+          userId,
+        },
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};

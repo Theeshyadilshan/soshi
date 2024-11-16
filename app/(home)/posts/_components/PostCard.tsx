@@ -9,27 +9,41 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePostStore } from "@/store/usePostStore";
 import { Prisma } from "@prisma/client";
+import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React from "react";
+import React, { useId } from "react";
 interface PostCardProps {
+  postId: number;
   name: string;
   username: string;
   description: string;
   image: string | null;
   profileImage: string | null;
-  likes:Prisma.PostLikeGetPayload<{}>[]
-  disLikes:Prisma.PostDisLikeGetPayload<{}>[]
+  likes: Prisma.PostLikeGetPayload<{}>[];
+  disLikes: Prisma.PostDisLikeGetPayload<{}>[];
 }
 export default function PostCard({
+  postId,
   profileImage,
   username,
   name,
   description,
   image,
   likes,
-  disLikes
+  disLikes,
 }: PostCardProps) {
+  const { toggleLike, toggleDisLike } = usePostStore();
+  const session = useSession();
+  const userId = session.data?.user.id;
+  const handleLike = () => {
+    if (userId) toggleLike(postId, userId);
+  };
+  const handleDisLike = () => {
+    if (userId) toggleDisLike(postId, userId);
+  };
+  
   return (
     <div
       className="p-4 rounded-lg mb-5"
@@ -50,21 +64,45 @@ export default function PostCard({
         </div>
         <div className="md:ml-16">
           <h3 className="text-[15px] my-3">{description}</h3>
-          {image && <Image src={image} alt="post-img" className="mx-auto object-scale-down max-h-[600px]" width={800} height={450} />}
+          {image && (
+            <Image
+              src={image}
+              alt="post-img"
+              className="mx-auto object-scale-down max-h-[600px]"
+              width={800}
+              height={450}
+            />
+          )}
         </div>
       </div>
       <div className="flex justify-end mt-4 gap-2">
-        <LikeIcon value={likes.length}/>
-        <DisLikeIcon value={disLikes.length}/>
+        <LikeIcon
+          value={likes.length}
+          onClick={handleLike}
+          className={
+            likes.some((like) => like.userId === +userId!) ? "bg-cusBlue" : ""
+          }
+        />
+        <DisLikeIcon
+          value={disLikes.length}
+          onClick={handleDisLike}
+          className={
+            disLikes.some((disLike) => disLike.userId === +userId!) ? "bg-cusBlue" : ""
+          }
+        />
         <CommentIcon />
         <DropdownMenu>
           <DropdownMenuTrigger>
             <ThreeDotsIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem className="text-red-500">⊘ Block</DropdownMenuItem>
+            <DropdownMenuItem className="text-red-500">
+              ⊘ Block
+            </DropdownMenuItem>
             <DropdownMenuItem>✎ Edit</DropdownMenuItem>
-            <DropdownMenuItem className="text-red-500">🗑 Delete</DropdownMenuItem>
+            <DropdownMenuItem className="text-red-500">
+              🗑 Delete
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

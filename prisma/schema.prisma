@@ -41,14 +41,16 @@ model Post {
 
 model PostLike {
   id     Int    @id @default(autoincrement())
-  userId String
+  userId Int
   postId Int
   post   Post   @relation(fields: [postId], references: [id])
+  @@unique([postId, userId])
 }
 
 model PostDisLike {
   id     Int    @id @default(autoincrement())
-  userId String
+  userId Int
   postId Int
   post   Post   @relation(fields: [postId], references: [id])
+  @@unique([postId, userId])
 }

@@ -1,4 +1,9 @@
-import { createPostAction, getPostsAction } from "@/actions/posts";
+import {
+  createPostAction,
+  getPostsAction,
+  toggleDisLike,
+  toggleLike,
+} from "@/actions/posts";
 import { CreatePostFormData } from "@/schema/createPostSchema";
 import { Prisma } from "@prisma/client";
 import { error } from "console";
@@ -15,13 +20,15 @@ type PostStore = {
   createError: string | null;
   fetchPosts: () => Promise<void>;
   createPost: (data: CreatePostFormData) => Promise<boolean>;
+  toggleLike: (postId: number, userId: number) => Promise<void>;
+  toggleDisLike: (postId: number, userId: number) => Promise<void>;
 };
 
-export const usePostStore = create<PostStore>((set) => ({
+export const usePostStore = create<PostStore>((set, get) => ({
   posts: [],
   loading: false,
   error: null,
-  createError:null,
+  createError: null,
 
   fetchPosts: async () => {
     set({ loading: true, error: null });
@@ -60,7 +67,86 @@ export const usePostStore = create<PostStore>((set) => ({
       const unexpectedError =
         "An unexpected error occurred while creating the post";
       set({ createError: unexpectedError, loading: false });
-      return false; 
+      return false;
+    }
+  },
+  toggleLike: async (postId: number, userId: number) => {
+    userId = Number(userId);
+    const posts = get().posts;
+    const postIndex = posts.findIndex((post) => post.id === postId);
+
+    if (postIndex === -1) return;
+
+    const post = posts[postIndex];
+    const liked = post.likes.some((like) => like.userId === userId);
+    const disliked = post.disLikes.some((dislike) => dislike.userId === userId);
+
+    const previousState = [...posts];
+
+    const updatedDisLikes = disliked
+      ? post.disLikes.filter((dislike) => dislike.userId !== userId)
+      : post.disLikes;
+
+    const updatedLikes = liked
+      ? post.likes.filter((like) => like.userId !== userId)
+      : [...post.likes, { id: Math.random(), userId, postId }]; 
+
+    const updatedPost = {
+      ...post,
+      likes: updatedLikes,
+      disLikes: updatedDisLikes,
+    };
+    const updatedPosts = [...posts];
+    updatedPosts[postIndex] = updatedPost;
+    set({ posts: updatedPosts });
+
+    try {
+      const response = await toggleLike(postId);
+      if (!response.success) {
+        set({ posts: previousState });
+      }
+    } catch (error) {
+      set({ posts: previousState });
+    }
+  },
+
+  toggleDisLike: async (postId: number, userId: number) => {
+    userId = Number(userId);
+
+    const posts = get().posts;
+    const postIndex = posts.findIndex((post) => post.id === postId);
+
+    if (postIndex === -1) return;
+
+    const post = posts[postIndex];
+    const disliked = post.disLikes.some((dislike) => dislike.userId === userId);
+    const liked = post.likes.some((like) => like.userId === userId);
+
+    const previousState = [...posts];
+
+    const updatedLikes = liked
+      ? post.likes.filter((like) => like.userId !== userId)
+      : post.likes;
+    const updatedDisLikes = disliked
+      ? post.disLikes.filter((dislike) => dislike.userId !== userId)
+      : [...post.disLikes, { id: -1, userId, postId }]; 
+
+    const updatedPost = {
+      ...post,
+      likes: updatedLikes,
+      disLikes: updatedDisLikes,
+    };
+    const updatedPosts = [...posts];
+    updatedPosts[postIndex] = updatedPost;
+    set({ posts: updatedPosts });
+
+    try {
+      const response = await toggleDisLike(postId);
+      if (!response.success) {
+        set({ posts: previousState });
+      }
+    } catch (error) {
+      set({ posts: previousState });
     }
   },
 }));

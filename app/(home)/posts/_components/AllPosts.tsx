@@ -21,6 +21,7 @@ export default function AllPosts() {
           profileImage={post.user.image}
           likes={post.likes}
           disLikes={post.disLikes}
+          postId={post.id}
         />
       ))}
       <AnimatedError isVisible={!!error}>
