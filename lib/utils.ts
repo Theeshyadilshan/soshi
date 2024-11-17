@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from "clsx";
 import { error } from "console";
 import { twMerge } from "tailwind-merge";
 import { z } from "zod";
+import { formatDistanceToNow } from "date-fns";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -12,4 +13,10 @@ export const formatError = (error: any) => {
   } else if (error instanceof Error) {
     return error.message;
   }
+};
+export const formatDateFromNow = (date:Date) => {
+  const createdAt = new Date(date);
+  const timeAgo = formatDistanceToNow(createdAt, { addSuffix: true });
+
+  return timeAgo;
 };

@@ -23,6 +23,8 @@ model User {
   createdAt DateTime @default(now())
 
   posts Post[]
+
+  PostComment PostComment[]
 }
 
 model Post {
@@ -37,20 +39,34 @@ model Post {
   likes PostLike[]
 
   disLikes PostDisLike[]
+
+  PostComment PostComment[]
 }
 
 model PostLike {
-  id     Int    @id @default(autoincrement())
+  id     Int  @id @default(autoincrement())
   userId Int
   postId Int
-  post   Post   @relation(fields: [postId], references: [id])
+  post   Post @relation(fields: [postId], references: [id])
+
   @@unique([postId, userId])
 }
 
 model PostDisLike {
-  id     Int    @id @default(autoincrement())
+  id     Int  @id @default(autoincrement())
   userId Int
   postId Int
-  post   Post   @relation(fields: [postId], references: [id])
+  post   Post @relation(fields: [postId], references: [id])
+
   @@unique([postId, userId])
+}
+
+model PostComment {
+  id        Int      @id @default(autoincrement())
+  comment   String
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
 }

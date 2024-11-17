@@ -144,3 +144,62 @@ export const toggleDisLike = async (postId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
+export const createPostComment = async (postId: number, comment: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+    const userId = +session.user.id;
+
+    const postComment = await prisma.postComment.create({
+      data: {
+        comment,
+        // user: { connect: { id: userId } },
+        // post:{ connect: { id: postId } }
+        userId,
+        postId
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username:true,
+            image:true
+          },
+        },
+      },
+    });
+    return { success: true, postComment };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const getPostComments = async (postId: number) => {
+  try {
+    const comments = await prisma.postComment.findMany({
+      where: {
+        postId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true, 
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return { success: true, comments };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};

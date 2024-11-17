@@ -1,6 +1,6 @@
 import CommentIcon from "@/components/CommentIcon";
 import DisLikeIcon from "@/components/DisLikeIcon";
-
+import { IoMdSend } from "react-icons/io";
 import LikeIcon from "@/components/LikeIcon";
 import ThreeDotsIcon from "@/components/ThreeDotsIcon";
 import {
@@ -13,7 +13,8 @@ import { usePostStore } from "@/store/usePostStore";
 import { Prisma } from "@prisma/client";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
+import CommentsSection from "./CommentSection";
 interface PostCardProps {
   postId: number;
   name: string;
@@ -35,6 +36,7 @@ export default function PostCard({
   disLikes,
 }: PostCardProps) {
   const { toggleLike, toggleDisLike } = usePostStore();
+  const [isCommentOpen, setIsCommentOpen] = useState(false);
   const session = useSession();
   const userId = session.data?.user.id;
   const handleLike = () => {
@@ -43,13 +45,13 @@ export default function PostCard({
   const handleDisLike = () => {
     if (userId) toggleDisLike(postId, userId);
   };
-  
+
   return (
     <div
-      className="p-4 rounded-lg mb-5"
+      className="md:p-4 rounded-lg mb-5"
       style={{ boxShadow: "0px 2px 50px 0px #A9DEF93D" }}
     >
-      <div className="flex flex-col  items-start">
+      <div className="flex flex-col  items-start max-md:px-2 max-md:pt-2">
         <div className="flex gap-5">
           <Image
             src={profileImage || "/assets/profile.png"}
@@ -75,7 +77,7 @@ export default function PostCard({
           )}
         </div>
       </div>
-      <div className="flex justify-end mt-4 gap-2">
+      <div className="flex justify-end mt-4 gap-2 max-md:px-2">
         <LikeIcon
           value={likes.length}
           onClick={handleLike}
@@ -87,10 +89,13 @@ export default function PostCard({
           value={disLikes.length}
           onClick={handleDisLike}
           className={
-            disLikes.some((disLike) => disLike.userId === +userId!) ? "bg-cusBlue" : ""
+            disLikes.some((disLike) => disLike.userId === +userId!)
+              ? "bg-cusBlue"
+              : ""
           }
         />
-        <CommentIcon />
+
+        <CommentIcon onClick={() => setIsCommentOpen((prev) => !prev)} />
         <DropdownMenu>
           <DropdownMenuTrigger>
             <ThreeDotsIcon />
@@ -106,6 +111,7 @@ export default function PostCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <CommentsSection isCommentOpen={isCommentOpen} postId={postId}/>
     </div>
   );
 }
