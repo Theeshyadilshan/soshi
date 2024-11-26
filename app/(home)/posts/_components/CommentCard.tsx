@@ -1,51 +1,120 @@
-import DisLikeIcon from "@/components/DisLikeIcon";
-import LikeIcon from "@/components/LikeIcon";
+import CommentLikeIcon from "@/components/CommentLikeIcon";
+import ThreeDotsIcon from "@/components/ThreeDotsIcon";
+import { MdKeyboardArrowRight } from "react-icons/md";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import usePostComments from "@/hooks/usePostComments";
 import { formatDateFromNow } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React from "react";
+import ReplySection from "./ReplySection";
+import { useState } from "react";
+
+interface PostCommentLike {
+  id: number;
+  userId: number;
+  commentId: number;
+}
+
 interface CommentCardProps {
   image: string | null;
   userName: string;
   comment: string;
   createdAt: Date;
+  commentId: number;
+  postId: number;
+  commentLikes: PostCommentLike[];
 }
 export default function CommentCard({
   image,
   userName,
   comment,
+  commentId,
   createdAt,
+  commentLikes,
+  postId,
 }: CommentCardProps) {
+  const arrowVariants = {
+    closed: { rotate: 0 },
+    open: { rotate: 90 },
+  };
+  const session = useSession();
+  const userId = session.data?.user.id;
+
+  const [isReplyOpen, setIsReplyOpen] = useState(false);
+
+  const { toggleCommentLikeMutation } = usePostComments(postId);
+
+  const handleToggleLike = (commentId: number) => {
+    toggleCommentLikeMutation.mutate({ commentId, postId });
+  };
   return (
-    <div className="mb-3 bg-white p-4  rounded-lg">
-      <div className="flex gap-2 ">
-        <Image
-          src={image ?? "/assets/profile.png"}
-          width={50}
-          height={50}
-          alt="profile"
-          className="h-fit"
-        />
+    <div className="mb-3 bg-white p-4  rounded-lg ">
+      <div className="flex justify-between items-start">
+        <div className="flex gap-2">
+          <Image
+            src={image ?? "/assets/profile.png"}
+            width={50}
+            height={50}
+            alt="profile"
+            className="h-fit"
+          />
+          <div>
+            <h3>{userName}</h3>
+            <h5 className="text-sm">{comment}</h5>
+          </div>
+        </div>
         <div>
-          <h3>{userName}</h3>
-          <h5 className="text-sm">{comment}</h5>
+          <div className="flex gap-2">
+            <CommentLikeIcon
+              value={commentLikes.length}
+              onClick={() => handleToggleLike(commentId)}
+              className={
+                commentLikes.some((like) => like.userId === +userId!)
+                  ? "bg-cusBlue"
+                  : ""
+              }
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <ThreeDotsIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem className="text-red-500">
+                  ⊘ Block
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-red-500">
+                  🗑 Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <h5 className="text-[10px] text-slate-600 mt-2">
+            {formatDateFromNow(createdAt)}
+          </h5>
         </div>
       </div>
-      <div className="flex justify-between my-2">
-        <div className="flex gap-1">
-          <LikeIcon
-            value={0}
-            onClick={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-          />
-          <DisLikeIcon
-            value={0}
-            onClick={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-          />
-        </div>
-        <h5 className="text-[10px] text-slate-600">{formatDateFromNow(createdAt)}</h5>
+      <div className="ml-14 mt-2">
+        <button
+          className="text-sm text-primary cursor-pointer flex items-center"
+          onClick={() => setIsReplyOpen(!isReplyOpen)}
+        >
+          <h3>Replies</h3>
+          <motion.div
+            variants={arrowVariants}
+            animate={isReplyOpen ? "open" : "closed"}
+            transition={{ duration: 0.3 }}
+          >
+            <MdKeyboardArrowRight size={15} />
+          </motion.div>
+        </button>
+        <ReplySection isReplyOpen={isReplyOpen} />
       </div>
     </div>
   );

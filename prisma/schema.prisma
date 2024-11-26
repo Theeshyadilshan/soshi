@@ -69,4 +69,13 @@ model PostComment {
   postId    Int
   post      Post     @relation(fields: [postId], references: [id])
   createdAt DateTime @default(now())
+
+  PostCommentLike PostCommentLike[]
+}
+
+model PostCommentLike {
+  id     Int  @id @default(autoincrement())
+  userId Int
+  commentId Int
+  postComment   PostComment @relation(fields: [commentId], references: [id])
 }

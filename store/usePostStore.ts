@@ -5,13 +5,10 @@ import {
   toggleLike,
 } from "@/actions/posts";
 import { CreatePostFormData } from "@/schema/createPostSchema";
-import { Prisma } from "@prisma/client";
-import { error } from "console";
+import { Post } from "@/types/postTypes";
 import { create } from "zustand";
 
-type Post = Prisma.PostGetPayload<{
-  include: { user: true; likes: true; disLikes: true };
-}>;
+
 
 type PostStore = {
   posts: Post[];

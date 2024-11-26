@@ -159,17 +159,18 @@ export const createPostComment = async (postId: number, comment: string) => {
         // user: { connect: { id: userId } },
         // post:{ connect: { id: postId } }
         userId,
-        postId
+        postId,
       },
       include: {
         user: {
           select: {
             id: true,
             name: true,
-            username:true,
-            image:true
+            username: true,
+            image: true,
           },
         },
+        PostCommentLike:true
       },
     });
     return { success: true, postComment };
@@ -177,7 +178,7 @@ export const createPostComment = async (postId: number, comment: string) => {
     return { success: false, error: formatError(error) };
   }
 };
-export const getPostComments = async (postId: number) => {
+export const getPostComments = async (postId: number, skip = 0, take = 10) => {
   try {
     const comments = await prisma.postComment.findMany({
       where: {
@@ -189,16 +190,59 @@ export const getPostComments = async (postId: number) => {
             id: true,
             name: true,
             username: true,
-            image: true, 
+            image: true,
           },
         },
+        PostCommentLike: true,
       },
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
+      },
+      skip,
+      take,
+    });
+
+    const totalComments = await prisma.postComment.count({ where: { postId } });
+
+    return { success: true, comments, totalComments };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const togglePostCommentLike = async (commentId: number) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+    const existingLike = await prisma.postCommentLike.findFirst({
+      where: {
+        userId,
+        commentId,
       },
     });
 
-    return { success: true, comments };
+    if (existingLike) {
+      await prisma.postCommentLike.delete({
+        where: {
+          id: existingLike.id,
+        },
+      });
+
+      return { success: true, message: "Like removed." };
+    } else {
+      await prisma.postCommentLike.create({
+        data: {
+          userId,
+          commentId,
+        },
+      });
+
+      return { success: true, message: "Like added." };
+    }
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
