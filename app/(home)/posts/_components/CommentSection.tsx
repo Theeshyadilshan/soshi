@@ -7,6 +7,7 @@ import { commentSchema } from "@/schema/createCommentSchema";
 import { AnimatedError } from "@/components/AnimatedError";
 import usePostComments from "@/hooks/usePostComments";
 import { useEffect } from "react";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 type CommentFormData = {
   comment: string;
@@ -73,9 +74,7 @@ const CommentsSection = ({
               </div>
               <div className="mt-3 max-h-96 overflow-y-auto px-3">
                 {isLoading ? (
-                  <div>
-                    <p>Loading comments...</p>
-                  </div>
+                  <LoadingSpinner/>
                 ) : (
                   data?.pages.flatMap((page) =>
                     page.comments?.map((comment) => (

@@ -1,15 +1,36 @@
 import { replySchema } from "@/schema/createReplySchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import React from "react";
+import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { IoMdSend } from "react-icons/io";
 import { AnimatePresence, motion } from "framer-motion";
+import { addCommentReply } from "@/actions/posts";
+import usePostCommentReplies from "@/hooks/usePostCommentReplies";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import ReplyCard from "./ReplyCard";
+import { AnimatedError } from "@/components/AnimatedError";
 
 type ReplyFormData = {
   reply: string;
 };
 
-export default function ReplySection({ isReplyOpen }: { isReplyOpen: boolean }) {
+export default function ReplySection({
+  isReplyOpen,
+  commentId,
+}: {
+  isReplyOpen: boolean;
+  commentId: number;
+}) {
+  const {
+    data,
+    isLoading,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    createCommentReply,
+    isFetchingNextPage,
+  } = usePostCommentReplies(commentId);
+
   const {
     register,
     handleSubmit,
@@ -19,10 +40,14 @@ export default function ReplySection({ isReplyOpen }: { isReplyOpen: boolean }) 
     resolver: zodResolver(replySchema),
   });
 
-  const onSubmit = (data: any) => {
-    console.log("Reply submitted:", data);
-    reset();
+  const onSubmit = async (data: ReplyFormData) => {
+    const response = await createCommentReply.mutate({commentId,reply:data.reply});
   };
+  useEffect(() => {
+    if (!createCommentReply.isError && createCommentReply.isSuccess) {
+      reset();
+    }
+  }, [createCommentReply.isError, createCommentReply.isSuccess, reset]);
 
   const replyVariants = {
     hidden: { opacity: 0, y: -20 },
@@ -56,6 +81,40 @@ export default function ReplySection({ isReplyOpen }: { isReplyOpen: boolean }) 
               <IoMdSend size={20} />
             </button>
           </form>
+          <AnimatedError isVisible={!!errors.reply}>
+            {errors.reply?.message}
+          </AnimatedError>
+          {isLoading ? (
+            <LoadingSpinner />
+          ) : (
+            <div>
+              {data?.pages.flatMap((page) =>
+                page.replies?.map((reply) => (
+                  <ReplyCard
+                    key={reply.id}
+                    userName={reply.user.name}
+                    image={reply.user.image}
+                    reply={reply.reply}
+                    replyId={reply.id}
+                    createdAt={reply.createdAt}
+                  />
+                ))
+              )}
+            </div>
+          )}
+          {error && <AnimatedError isVisible>{error.message}</AnimatedError>}
+
+          {hasNextPage && (
+            <div className="mt-3 text-center">
+              <button
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="px-4 py-2 text-sm bg-primary text-white rounded-md hover:bg-secondary disabled:bg-gray-400"
+              >
+                {isFetchingNextPage ? "Loading more..." : "Load More"}
+              </button>
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

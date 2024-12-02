@@ -247,3 +247,72 @@ export const togglePostCommentLike = async (commentId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
+
+export const addCommentReply = async (commentId: number, reply: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    if (!reply.trim()) {
+      return { success: false, error: "Reply content cannot be empty." };
+    }
+
+    const newReply = await prisma.postCommentReply.create({
+      data: {
+        commentId,
+        userId,
+        reply,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+      }
+    });
+
+    return { success: true, message: "Reply added.", reply:newReply };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const getCommentReplies = async (commentId: number, skip: number, take: number) => {
+  try {
+    const replies = await prisma.postCommentReply.findMany({
+      where: {
+        commentId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      skip, 
+      take, 
+    });
+
+    return { success: true, replies };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+

@@ -114,7 +114,7 @@ export default function CommentCard({
             <MdKeyboardArrowRight size={15} />
           </motion.div>
         </button>
-        <ReplySection isReplyOpen={isReplyOpen} />
+        <ReplySection isReplyOpen={isReplyOpen} commentId={commentId}/>
       </div>
     </div>
   );
