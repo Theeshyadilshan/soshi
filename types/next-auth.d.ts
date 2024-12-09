@@ -10,6 +10,7 @@ declare module "next-auth" {
       username: string;
       email: string;
       password: string;
+      isAdmin:boolean
     };
   }
 }

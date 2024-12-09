@@ -3,6 +3,7 @@ import {
   getPostsAction,
   toggleDisLike,
   toggleLike,
+  updatePostDescriptionAction,
 } from "@/actions/posts";
 import { CreatePostFormData } from "@/schema/createPostSchema";
 import { Post } from "@/types/postTypes";
@@ -19,6 +20,7 @@ type PostStore = {
   createPost: (data: CreatePostFormData) => Promise<boolean>;
   toggleLike: (postId: number, userId: number) => Promise<void>;
   toggleDisLike: (postId: number, userId: number) => Promise<void>;
+  updatePostDescription:(postId: number, newDescription: string) => Promise<void>
 };
 
 export const usePostStore = create<PostStore>((set, get) => ({
@@ -144,6 +146,29 @@ export const usePostStore = create<PostStore>((set, get) => ({
       }
     } catch (error) {
       set({ posts: previousState });
+    }
+  },
+  updatePostDescription: async (postId, newDescription) => {
+    const posts = get().posts;
+    const postIndex = posts.findIndex((post) => post.id === postId);
+
+    if (postIndex === -1) return;
+
+    const post = posts[postIndex];
+    const previousState = [...posts];
+
+    const updatedPost = { ...post, description: newDescription };
+    const updatedPosts = [...posts];
+    updatedPosts[postIndex] = updatedPost;
+    set({ posts: updatedPosts });
+
+    try {
+      const response = await updatePostDescriptionAction(postId, newDescription);
+      if (!response.success) {
+        set({ posts: previousState });
+      }
+    } catch (error) {
+      set({ posts: previousState }); 
     }
   },
 }));

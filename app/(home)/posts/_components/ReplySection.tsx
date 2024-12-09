@@ -29,6 +29,7 @@ export default function ReplySection({
     fetchNextPage,
     createCommentReply,
     isFetchingNextPage,
+    handleDeleteReply,
   } = usePostCommentReplies(commentId);
 
   const {
@@ -41,7 +42,10 @@ export default function ReplySection({
   });
 
   const onSubmit = async (data: ReplyFormData) => {
-    const response = await createCommentReply.mutate({commentId,reply:data.reply});
+    const response = await createCommentReply.mutate({
+      commentId,
+      reply: data.reply,
+    });
   };
   useEffect(() => {
     if (!createCommentReply.isError && createCommentReply.isSuccess) {
@@ -97,6 +101,8 @@ export default function ReplySection({
                     reply={reply.reply}
                     replyId={reply.id}
                     createdAt={reply.createdAt}
+                    deleteReply={handleDeleteReply}
+                    repliedUserId={reply.userId}
                   />
                 ))
               )}

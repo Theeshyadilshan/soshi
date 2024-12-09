@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDateFromNow } from "@/lib/utils";
+import { useSession } from "next-auth/react";
 import Image from "next/image";
 import React from "react";
 
@@ -15,6 +16,8 @@ interface ReplyCardProps {
   reply: string;
   createdAt: Date;
   replyId: number;
+  deleteReply: (replyId: number) => void;
+  repliedUserId: number;
 }
 export default function ReplyCard({
   image,
@@ -22,7 +25,11 @@ export default function ReplyCard({
   reply,
   replyId,
   userName,
+  deleteReply,
+  repliedUserId,
 }: ReplyCardProps) {
+  const session = useSession();
+  const user = session.data?.user;
   return (
     <div className="mb-3 bg-white py-4  rounded-lg ">
       <div className="flex justify-between items-start">
@@ -40,20 +47,21 @@ export default function ReplyCard({
           </div>
         </div>
         <div className="flex flex-col items-end">
+          {user?.id === repliedUserId || user?.isAdmin}
           <DropdownMenu>
             <DropdownMenuTrigger>
               <ThreeDotsIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem className="text-red-500">
-                ⊘ Block
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-red-500">
+              <DropdownMenuItem
+                onClick={() => deleteReply(replyId)}
+                className="text-red-500"
+              >
                 🗑 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <h5 className="text-[10px] text-slate-600 mt-2">
+          <h5 className="text-[10px] text-slate-600 mt-2 whitespace-nowrap">
             {formatDateFromNow(createdAt)}
           </h5>
         </div>

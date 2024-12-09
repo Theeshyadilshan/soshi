@@ -29,6 +29,8 @@ interface CommentCardProps {
   commentId: number;
   postId: number;
   commentLikes: PostCommentLike[];
+  deleteComment: (commentId: number) => void;
+  commentedUserId: number;
 }
 export default function CommentCard({
   image,
@@ -38,13 +40,16 @@ export default function CommentCard({
   createdAt,
   commentLikes,
   postId,
+  deleteComment,
+  commentedUserId,
 }: CommentCardProps) {
   const arrowVariants = {
     closed: { rotate: 0 },
     open: { rotate: 90 },
   };
   const session = useSession();
-  const userId = session.data?.user.id;
+  const user = session.data?.user;
+  const userId = user?.id;
 
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 
@@ -80,22 +85,25 @@ export default function CommentCard({
                   : ""
               }
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger>
-                <ThreeDotsIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem className="text-red-500">
-                  ⊘ Block
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-red-500">
-                  🗑 Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {userId === commentedUserId ||
+              (user?.isAdmin && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger>
+                    <ThreeDotsIcon />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem
+                      onClick={() => deleteComment(commentId)}
+                      className="text-red-500"
+                    >
+                      🗑 Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ))}
           </div>
 
-          <h5 className="text-[10px] text-slate-600 mt-2">
+          <h5 className="text-[10px] text-slate-600 mt-2 whitespace-nowrap">
             {formatDateFromNow(createdAt)}
           </h5>
         </div>
@@ -114,7 +122,7 @@ export default function CommentCard({
             <MdKeyboardArrowRight size={15} />
           </motion.div>
         </button>
-        <ReplySection isReplyOpen={isReplyOpen} commentId={commentId}/>
+        <ReplySection isReplyOpen={isReplyOpen} commentId={commentId} />
       </div>
     </div>
   );

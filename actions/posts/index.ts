@@ -314,5 +314,112 @@ export const getCommentReplies = async (commentId: number, skip: number, take: n
     return { success: false, error: formatError(error) };
   }
 };
+export const deleteCommentReply = async (replyId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  const isAdmin = session.user.isAdmin;
+
+  try {
+    const reply = await prisma.postCommentReply.findUnique({
+      where: { id: replyId },
+    });
+
+    if (!reply) {
+      return { success: false, error: "Reply not found" };
+    }
+
+    if (reply.userId !== userId && !isAdmin) {
+      return { success: false, error: "Not authorized to delete this reply" };
+    }
+
+    const deletedReply = await prisma.postCommentReply.delete({
+      where: {
+        id: replyId,
+        userId: reply.userId,
+      },
+    });
+
+    return { success: true, deletedReply };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const deletePostComment = async (commentId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+
+  const isAdmin = session.user.isAdmin;
+
+  try {
+    const comment = await prisma.postComment.findUnique({
+      where: { id: commentId },
+    });
+
+    if (!comment) {
+      return { success: false, error: "Comment not found" };
+    }
+
+    if (comment.userId !== userId && !isAdmin) {
+      return { success: false, error: "Not authorized to delete this comment" };
+    }
+
+    const deletedComment = await prisma.postComment.delete({
+      where: {
+        id: commentId,
+        userId: comment.userId,
+      },
+    });
+
+    return { success: true, deletedComment };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const updatePostDescriptionAction = async (postId: number, newDescription: string) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+
+  try {
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+    });
+
+    if (!post) {
+      return { success: false, error: "Post not found" };
+    }
+
+    if (post.userId !== userId) {
+      return { success: false, error: "Not authorized to update this post" };
+    }
+
+    const updatedPost = await prisma.post.update({
+      where: { id: postId },
+      data: { description: newDescription },
+    });
+
+    return { success: true, updatedPost };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+
+
 
 

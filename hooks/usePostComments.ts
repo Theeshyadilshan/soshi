@@ -1,13 +1,20 @@
 import {
   createPostComment,
+  deleteCommentReply,
+  deletePostComment,
   getPostComments,
   togglePostCommentLike,
 } from "@/actions/posts";
 import { PostComment } from "@/types/postTypes";
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-export default function usePostComments(postId:number) {
+export default function usePostComments(postId: number) {
   const queryClient = useQueryClient();
   const session = useSession();
   const userId = Number(session.data?.user.id);
@@ -24,13 +31,18 @@ export default function usePostComments(postId:number) {
     queryFn: async ({ pageParam = 0 }) => {
       const response = await getPostComments(postId, pageParam * 10, 10);
       if (response.success) {
-        return { comments: response.comments, totalComments: response.totalComments };
+        return {
+          comments: response.comments,
+          totalComments: response.totalComments,
+        };
       }
       throw new Error(response.error);
     },
     getNextPageParam: (lastPage, allPages) => {
       const loadedComments = allPages.flatMap((page) => page.comments).length;
-      return loadedComments < lastPage.totalComments! ? allPages.length : undefined;
+      return loadedComments < lastPage.totalComments!
+        ? allPages.length
+        : undefined;
     },
     initialPageParam: 0,
     enabled: !!postId,
@@ -55,13 +67,13 @@ export default function usePostComments(postId:number) {
           ...oldData,
           pages: [
             {
-              ...oldData.pages[0], 
+              ...oldData.pages[0],
               comments: [newComment, ...oldData.pages[0].comments],
             },
             ...oldData.pages.slice(1),
           ],
         };
-  
+
         return newData;
       });
       // queryClient.invalidateQueries({
@@ -70,11 +82,16 @@ export default function usePostComments(postId:number) {
       // });
     },
   });
-  
+
   const toggleCommentLikeMutation = useMutation({
-    mutationFn: async ({ commentId }: { commentId: number; postId: number }) => {
+    mutationFn: async ({
+      commentId,
+    }: {
+      commentId: number;
+      postId: number;
+    }) => {
       const response = await togglePostCommentLike(commentId);
-  
+
       if (response.success) {
         return { commentId, message: response.message };
       } else {
@@ -83,9 +100,9 @@ export default function usePostComments(postId:number) {
     },
     onMutate: async ({ commentId, postId }) => {
       await queryClient.cancelQueries({ queryKey: ["postComments", postId] });
-  
+
       const previousData = queryClient.getQueryData(["postComments", postId]);
-  
+
       queryClient.setQueryData(["postComments", postId], (oldData: any) => {
         if (!oldData) return oldData;
         const newData = {
@@ -97,7 +114,7 @@ export default function usePostComments(postId:number) {
                 const isAlreadyLiked = comment.PostCommentLike.some(
                   (like: any) => like.userId === userId
                 );
-  
+
                 return {
                   ...comment,
                   PostCommentLike: isAlreadyLiked
@@ -107,30 +124,64 @@ export default function usePostComments(postId:number) {
                     : [
                         ...comment.PostCommentLike,
                         {
-                          id: Date.now(), 
+                          id: Date.now(),
                           commentId,
                           userId,
                         },
                       ],
                 };
               }
-  
+
               return comment;
             }),
           })),
         };
-  
+
         return newData;
       });
-  
+
       return { previousData };
     },
     onError: (error, { postId }, context) => {
-      queryClient.setQueryData(["postComments", postId], context?.previousData)
+      queryClient.setQueryData(["postComments", postId], context?.previousData);
       console.error("Error toggling like:", error);
     },
   });
-  
+
+  const deleteComment = useMutation({
+    mutationFn: async (commentId: number) => {
+      const response = await deletePostComment(commentId);
+      if (response.success) {
+        return commentId;
+      } else {
+        console.log(response.error);
+        
+        throw new Error(response.error || "Failed to delete comment");
+      }
+    },
+    onSuccess: async (commentId) => {
+      const previousData = queryClient.getQueryData(["postComments", postId]);
+
+      queryClient.setQueryData(["postComments", postId], (oldData: any) => {
+        if (!oldData) return oldData;
+        const newData = {
+          ...oldData,
+          pages: oldData.pages.map((page: any) => ({
+            ...page,
+            comments: page.comments.filter(
+              (comment: any) => comment.id !== commentId
+            ),
+          })),
+        };
+        return newData;
+      });
+
+      return { previousData };
+    },
+  });
+  const handleDeleteComment = (commentId: number) => {
+    deleteComment.mutate(commentId);
+  };
   return {
     data,
     isLoading,
@@ -139,6 +190,7 @@ export default function usePostComments(postId:number) {
     toggleCommentLikeMutation,
     hasNextPage,
     isFetchingNextPage,
-    fetchNextPage
+    handleDeleteComment,
+    fetchNextPage,
   };
 }

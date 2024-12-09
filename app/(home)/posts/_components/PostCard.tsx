@@ -13,8 +13,13 @@ import { usePostStore } from "@/store/usePostStore";
 import { Prisma } from "@prisma/client";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import CommentsSection from "./CommentSection";
+import { Input } from "@/components/ui/input";
+import { useForm } from "react-hook-form";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { AnimatedError } from "@/components/AnimatedError";
 interface PostCardProps {
   postId: number;
   name: string;
@@ -35,7 +40,9 @@ export default function PostCard({
   likes,
   disLikes,
 }: PostCardProps) {
-  const { toggleLike, toggleDisLike } = usePostStore();
+  const { toggleLike, toggleDisLike,updatePostDescription } = usePostStore();
+  const [tempDesc, setTempDesc] = useState(description);
+  const [isEditing, setIsEditing] = useState(false);
   const [isCommentOpen, setIsCommentOpen] = useState(false);
   const session = useSession();
   const userId = session.data?.user.id;
@@ -45,6 +52,27 @@ export default function PostCard({
   const handleDisLike = () => {
     if (userId) toggleDisLike(postId, userId);
   };
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<{ tempDesc: string }>({
+    defaultValues: {
+      tempDesc: description,
+    },
+  });
+
+  useEffect(() => {
+    if (isEditing) {
+      setValue("tempDesc", description);
+    }
+  }, [description, isEditing, setValue]);
+
+  const onSubmit = (data: { tempDesc: string }) => {
+    updatePostDescription(postId,data.tempDesc)
+    setIsEditing(false)
+  };
 
   return (
     <div
@@ -52,7 +80,7 @@ export default function PostCard({
       style={{ boxShadow: "0px 2px 50px 0px #A9DEF93D" }}
     >
       <div className="flex flex-col  items-start max-md:px-2 max-md:pt-2">
-        <div className="flex gap-5">
+        <div className="flex gap-5 w-full">
           <Image
             src={profileImage || "/assets/profile.png"}
             alt="profile"
@@ -63,9 +91,53 @@ export default function PostCard({
             <h2>{name}</h2>
             <h4 className="text-sm text-slate-400 ">@{username}</h4>
           </div>
+          <div className="ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <ThreeDotsIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem className="text-red-500">
+                  ⊘ Block
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                  ✎ Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-red-500">
+                  🗑 Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
         <div className="md:ml-16">
-          <h3 className="text-[15px] my-3">{description}</h3>
+          {isEditing ? (
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <Textarea
+                id="tempDesc"
+                {...register("tempDesc", {
+                  required: "Description is required",
+                })}
+                placeholder="Enter description..."
+                rows={4}
+              />
+              <AnimatedError isVisible={!!errors.tempDesc}>
+                {errors.tempDesc?.message}
+              </AnimatedError>
+              <div className="my-2 flex gap-2 justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditing(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Submit</Button>
+              </div>
+            </form>
+          ) : (
+            <h3 className="text-[15px] my-3">{description}</h3>
+          )}
           {image && (
             <Image
               src={image}
@@ -96,22 +168,8 @@ export default function PostCard({
         />
 
         <CommentIcon onClick={() => setIsCommentOpen((prev) => !prev)} />
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <ThreeDotsIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem className="text-red-500">
-              ⊘ Block
-            </DropdownMenuItem>
-            <DropdownMenuItem>✎ Edit</DropdownMenuItem>
-            <DropdownMenuItem className="text-red-500">
-              🗑 Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
-      <CommentsSection isCommentOpen={isCommentOpen} postId={postId}/>
+      <CommentsSection isCommentOpen={isCommentOpen} postId={postId} />
     </div>
   );
 }

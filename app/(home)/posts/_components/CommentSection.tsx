@@ -20,7 +20,16 @@ const CommentsSection = ({
   isCommentOpen: boolean;
   postId: number;
 }) => {
-  const { createComment, data, isLoading, error,hasNextPage,fetchNextPage,isFetchingNextPage } = usePostComments(postId);
+  const {
+    createComment,
+    data,
+    isLoading,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    handleDeleteComment,
+  } = usePostComments(postId);
 
   const {
     register,
@@ -71,42 +80,43 @@ const CommentsSection = ({
               <AnimatedError isVisible={!!errors.comment}>
                 {errors.comment?.message}
               </AnimatedError>
-              </div>
-              <div className="mt-3 max-h-96 overflow-y-auto px-3">
-                {isLoading ? (
-                  <LoadingSpinner/>
-                ) : (
-                  data?.pages.flatMap((page) =>
-                    page.comments?.map((comment) => (
-                      <CommentCard
-                        key={comment.id}
-                        image={comment.user.image}
-                        userName={comment.user.name}
-                        comment={comment.comment}
-                        createdAt={comment.createdAt}
-                        commentLikes={comment.PostCommentLike}
-                        postId={comment.postId}
-                        commentId={comment.id}
-                      />
-                    ))
-                  )
-                )}
-              </div>
-
-              {error && <AnimatedError isVisible>{error.message}</AnimatedError>}
-
-              {hasNextPage && (
-                <div className="mt-3 text-center">
-                  <button
-                    onClick={() => fetchNextPage()}
-                    disabled={isFetchingNextPage}
-                    className="px-4 py-2 text-sm bg-primary text-white rounded-md hover:bg-secondary disabled:bg-gray-400"
-                  >
-                    {isFetchingNextPage ? "Loading more..." : "Load More"}
-                  </button>
-                </div>
+            </div>
+            <div className="mt-3 max-h-96 overflow-y-auto px-3">
+              {isLoading ? (
+                <LoadingSpinner />
+              ) : (
+                data?.pages.flatMap((page) =>
+                  page.comments?.map((comment) => (
+                    <CommentCard
+                    commentedUserId={comment.userId}
+                      key={comment.id}
+                      image={comment.user.image}
+                      userName={comment.user.name}
+                      comment={comment.comment}
+                      createdAt={comment.createdAt}
+                      commentLikes={comment.PostCommentLike}
+                      postId={comment.postId}
+                      commentId={comment.id}
+                      deleteComment={handleDeleteComment}
+                    />
+                  ))
+                )
               )}
-            
+            </div>
+
+            {error && <AnimatedError isVisible>{error.message}</AnimatedError>}
+
+            {hasNextPage && (
+              <div className="mt-3 text-center">
+                <button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="px-4 py-2 text-sm bg-primary text-white rounded-md hover:bg-secondary disabled:bg-gray-400"
+                >
+                  {isFetchingNextPage ? "Loading more..." : "Load More"}
+                </button>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
