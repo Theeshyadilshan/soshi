@@ -1,16 +1,28 @@
-import NextAuth, { DefaultSession } from "next-auth";
+// next-auth.d.ts
+import "next-auth";
 
 declare module "next-auth" {
-  interface Session extends DefaultSession {
+  interface Session {
     user: {
-      image: string | null;
+      id: string;
       name: string;
-      id: number;
-      createdAt: Date;
       username: string;
       email: string;
-      password: string;
-      isAdmin:boolean
+      image: string | null;
+      isAdmin: boolean;
+    };
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    user: {
+      id: string;
+      name: string;
+      username: string;
+      email: string;
+      image: string | null;
+      isAdmin: boolean;
     };
   }
 }

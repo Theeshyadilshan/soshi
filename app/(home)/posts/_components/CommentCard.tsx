@@ -49,7 +49,7 @@ export default function CommentCard({
   };
   const session = useSession();
   const user = session.data?.user;
-  const userId = user?.id;
+  const userId = Number(user?.id);
 
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 

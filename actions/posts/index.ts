@@ -419,6 +419,75 @@ export const updatePostDescriptionAction = async (postId: number, newDescription
   }
 };
 
+export const toggleBlockPostAction = async (postId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const isAdmin = session.user.isAdmin;
+  
+
+  try {
+    if (!isAdmin) {
+      return { success: false, error: "Not authorized to toggle block on this post" };
+    }
+
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+    });
+
+    if (!post) {
+      return { success: false, error: "Post not found" };
+    }
+
+    const toggledPost = await prisma.post.update({
+      where: { id: postId },
+      data: { isBlocked: !post.isBlocked }, 
+    });
+
+    return { success: true, toggledPost };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const deletePostAction = async (postId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  const isAdmin = session.user.isAdmin;
+
+  try {
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+    });
+
+    if (!post) {
+      return { success: false, error: "Post not found" };
+    }
+
+    if (post.userId !== userId && !isAdmin) {
+      return { success: false, error: "Not authorized to delete this post" };
+    }
+    const deletedPost = await prisma.post.delete({
+      where: { id: postId },
+    });
+
+    return { success: true, deletedPost };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+
+
+
 
 
 

@@ -22,6 +22,7 @@ export default function AllPosts() {
           likes={post.likes}
           disLikes={post.disLikes}
           postId={post.id}
+          isBlocked={post.isBlocked}
         />
       ))}
       <AnimatedError isVisible={!!error}>

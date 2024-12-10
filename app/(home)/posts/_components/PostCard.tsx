@@ -29,6 +29,7 @@ interface PostCardProps {
   profileImage: string | null;
   likes: Prisma.PostLikeGetPayload<{}>[];
   disLikes: Prisma.PostDisLikeGetPayload<{}>[];
+  isBlocked: boolean;
 }
 export default function PostCard({
   postId,
@@ -39,13 +40,20 @@ export default function PostCard({
   image,
   likes,
   disLikes,
+  isBlocked,
 }: PostCardProps) {
-  const { toggleLike, toggleDisLike,updatePostDescription } = usePostStore();
+  const {
+    toggleLike,
+    toggleDisLike,
+    updatePostDescription,
+    toggleBlockPost,
+    deletePost,
+  } = usePostStore();
   const [tempDesc, setTempDesc] = useState(description);
   const [isEditing, setIsEditing] = useState(false);
   const [isCommentOpen, setIsCommentOpen] = useState(false);
   const session = useSession();
-  const userId = session.data?.user.id;
+  const userId = Number(session.data?.user.id);
   const handleLike = () => {
     if (userId) toggleLike(postId, userId);
   };
@@ -70,8 +78,8 @@ export default function PostCard({
   }, [description, isEditing, setValue]);
 
   const onSubmit = (data: { tempDesc: string }) => {
-    updatePostDescription(postId,data.tempDesc)
-    setIsEditing(false)
+    updatePostDescription(postId, data.tempDesc);
+    setIsEditing(false);
   };
 
   return (
@@ -97,13 +105,19 @@ export default function PostCard({
                 <ThreeDotsIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem className="text-red-500">
-                  ⊘ Block
+                <DropdownMenuItem
+                  className="text-red-500"
+                  onClick={() => toggleBlockPost(postId)}
+                >
+                  {isBlocked ? "⊝ Unblock" : "⊘ Block"}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setIsEditing(true)}>
                   ✎ Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-red-500">
+                <DropdownMenuItem
+                  className="text-red-500"
+                  onClick={() => deletePost(postId)}
+                >
                   🗑 Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>

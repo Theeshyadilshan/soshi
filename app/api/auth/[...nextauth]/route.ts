@@ -3,6 +3,15 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { NextAuthOptions } from "next-auth";
 import { signInUser } from "@/actions/user";
 
+export type AdapterUser = {
+  id: string;
+  email: string;
+  password: string;
+  name: string;
+  username: string;
+  image: string | null;
+  isAdmin: boolean;
+};
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   providers: [
@@ -26,11 +35,12 @@ export const authOptions: NextAuthOptions = {
 
         if (response?.success && response.user) {
           return {
-            id: response.user.id.toString(), 
+            id: response.user.id.toString(),
             name: response.user.name,
-            username:response.user.username,
+            username: response.user.username,
             email: response.user.email,
             image: response.user.image,
+            isAdmin: response.user.isAdmin,
           };
         }
 
@@ -47,7 +57,7 @@ export const authOptions: NextAuthOptions = {
     },
     async jwt({ token, user }) {
       if (user) {
-        token.user = user;
+        token.user = user as AdapterUser;
       }
       return token;
     },

@@ -1,6 +1,8 @@
 import {
   createPostAction,
+  deletePostAction,
   getPostsAction,
+  toggleBlockPostAction,
   toggleDisLike,
   toggleLike,
   updatePostDescriptionAction,
@@ -8,8 +10,6 @@ import {
 import { CreatePostFormData } from "@/schema/createPostSchema";
 import { Post } from "@/types/postTypes";
 import { create } from "zustand";
-
-
 
 type PostStore = {
   posts: Post[];
@@ -20,7 +20,12 @@ type PostStore = {
   createPost: (data: CreatePostFormData) => Promise<boolean>;
   toggleLike: (postId: number, userId: number) => Promise<void>;
   toggleDisLike: (postId: number, userId: number) => Promise<void>;
-  updatePostDescription:(postId: number, newDescription: string) => Promise<void>
+  updatePostDescription: (
+    postId: number,
+    newDescription: string
+  ) => Promise<void>;
+  toggleBlockPost: (postId: number) => Promise<void>;
+  deletePost: (postId: number) => Promise<void>;
 };
 
 export const usePostStore = create<PostStore>((set, get) => ({
@@ -88,7 +93,7 @@ export const usePostStore = create<PostStore>((set, get) => ({
 
     const updatedLikes = liked
       ? post.likes.filter((like) => like.userId !== userId)
-      : [...post.likes, { id: Math.random(), userId, postId }]; 
+      : [...post.likes, { id: Math.random(), userId, postId }];
 
     const updatedPost = {
       ...post,
@@ -128,7 +133,7 @@ export const usePostStore = create<PostStore>((set, get) => ({
       : post.likes;
     const updatedDisLikes = disliked
       ? post.disLikes.filter((dislike) => dislike.userId !== userId)
-      : [...post.disLikes, { id: -1, userId, postId }]; 
+      : [...post.disLikes, { id: -1, userId, postId }];
 
     const updatedPost = {
       ...post,
@@ -163,12 +168,53 @@ export const usePostStore = create<PostStore>((set, get) => ({
     set({ posts: updatedPosts });
 
     try {
-      const response = await updatePostDescriptionAction(postId, newDescription);
+      const response = await updatePostDescriptionAction(
+        postId,
+        newDescription
+      );
       if (!response.success) {
         set({ posts: previousState });
       }
     } catch (error) {
-      set({ posts: previousState }); 
+      set({ posts: previousState });
+    }
+  },
+  toggleBlockPost: async (postId: number) => {
+    const posts = get().posts;
+    const postIndex = posts.findIndex((post) => post.id === postId);
+
+    if (postIndex === -1) return;
+
+    const post = posts[postIndex];
+    const previousState = [...posts];
+
+    const updatedPost = { ...post, isBlocked: !post.isBlocked };
+    const updatedPosts = [...posts];
+    updatedPosts[postIndex] = updatedPost;
+    set({ posts: updatedPosts });
+
+    try {
+      const response = await toggleBlockPostAction(postId);
+      if (!response.success) {
+        set({ posts: previousState });
+      }
+    } catch (error) {
+      set({ posts: previousState });
+    }
+  },
+  deletePost: async (postId: number) => {
+    try {
+      const response = await deletePostAction(postId);
+
+      if (response.success) {
+        set((state) => ({
+          posts: state.posts.filter((post) => post.id !== postId),
+        }));
+      } else {
+        console.error(response.error);
+      }
+    } catch (error) {
+      console.error("Error deleting post:", error);
     }
   },
 }));

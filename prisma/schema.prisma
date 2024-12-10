@@ -20,7 +20,7 @@ model User {
   email     String   @unique
   image     String?
   password  String
-  idAdmin   Boolean  @default(false)
+  isAdmin   Boolean  @default(false)
   createdAt DateTime @default(now())
 
   posts Post[]
@@ -40,6 +40,8 @@ model Post {
   user   User @relation(fields: [userId], references: [id])
 
   likes PostLike[]
+  isBlocked   Boolean  @default(false)
+
 
   disLikes PostDisLike[]
 

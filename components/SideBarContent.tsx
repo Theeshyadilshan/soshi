@@ -35,7 +35,7 @@ export default function SideBarContent() {
             <div className="h-[1px] bg-slate-500" />
           </div>
           <div className="my-5">
-            <SideBarNavItem href="/" Icon={PersonIcon} text="Profile" />
+            <SideBarNavItem href={`/user/${data.user.id}`} Icon={PersonIcon} text="Profile" />
             <SideBarNavItem href="/" Icon={GearIcon} text="Settings" />
           </div>
           <div className="mt-3">

@@ -9,7 +9,7 @@ export default function PrimaryButton({
   ...props
 }: PrimaryButtonProps) {
   return (
-    <button {...props} className={cn(className, 'bg-primary font-bold text-white rounded-lg w-[183px] h-[53px]')}>
+    <button {...props} className={cn('bg-primary font-bold text-white rounded-lg w-[183px] h-[53px]',className)}>
       {children}
     </button>
   );
