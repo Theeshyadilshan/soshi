@@ -25,7 +25,7 @@ export default function SideBarContent() {
         <SideBarNavItem href="/" Icon={ArchiveIcon} text="Shorts" />
         <SideBarNavItem href="/posts" Icon={ReaderIcon} text="Post" />
         {data?.user && (
-          <SideBarNavItem href="/" Icon={ChatBubbleIcon} text="Chat" />
+          <SideBarNavItem href="/chat" Icon={ChatBubbleIcon} text="Chat" />
         )}
       </div>
       {data?.user && (

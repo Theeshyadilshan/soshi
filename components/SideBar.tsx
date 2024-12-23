@@ -54,7 +54,7 @@ export default function SideBar() {
           <SideBarNavSmallItem href="/posts" Icon={ReaderIcon} text="Post" />
           {data?.user && (
             <div>
-              <SideBarNavSmallItem href="/" Icon={ChatBubbleIcon} text="Chat" />
+              <SideBarNavSmallItem href="/chat" Icon={ChatBubbleIcon} text="Chat" />
               <SideBarNavSmallItem href={`/user/${data.user.id}`} Icon={PersonIcon} text="Profile" />
               <SideBarNavSmallItem href="/" Icon={GearIcon} text="Settings" />
             </div>

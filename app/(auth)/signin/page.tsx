@@ -91,7 +91,7 @@ export default function Page() {
                   {errors.password?.message}
                 </AnimatedError>
               </div>
-              <PrimaryButton className="w-fit mt-7 mx-auto" disabled={isLoading}>
+              <PrimaryButton className="w-[184px] mt-7 mx-auto" disabled={isLoading}>
                 LOGIN
               </PrimaryButton>
             </form>

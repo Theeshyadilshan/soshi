@@ -1,10 +1,11 @@
 "use server";
-import  prisma  from "@/lib/prisma"; 
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import prisma from "@/lib/prisma";
 import { formatError } from "@/lib/utils";
 import { LoginFormData, loginSchema } from "@/schema/signInSchema";
 import { SignUpFormData, signUpSchema } from "@/schema/signUpSchema";
-import bcrypt from "bcrypt"; 
-import { z } from "zod";
+import bcrypt from "bcrypt";
+import { getServerSession } from "next-auth";
 
 export const signUpUser = async (data: SignUpFormData) => {
   try {
@@ -26,26 +27,104 @@ export const signUpUser = async (data: SignUpFormData) => {
 };
 
 export const signInUser = async (data: LoginFormData) => {
-    try {
-      const validatedData = loginSchema.parse(data);
-      const { email, password } = validatedData;
-  
-      const user = await prisma.user.findUnique({
-        where: { email },
-      });
-  
-      if (!user) {
-        return { success: false, error: "User not found" };
-      }
-  
-      const isPasswordValid = await bcrypt.compare(password, user.password);
-  
-      if (!isPasswordValid) {
-        return { success: false, error: "Invalid credentials" };
-      }
-  
-      return { success: true, user };
-    } catch (error) {
-      return { success: false, error: formatError(error) };
+  try {
+    const validatedData = loginSchema.parse(data);
+    const { email, password } = validatedData;
+
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
     }
-  };
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordValid) {
+      return { success: false, error: "Invalid credentials" };
+    }
+
+    return { success: true, user };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const toggleFollowAction = async (followingId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const followerId = +session.user.id;
+
+  try {
+    const existingFollow = await prisma.follows.findUnique({
+      where: {
+        followerId_followingId: {
+          followerId: followerId,
+          followingId: followingId,
+        },
+      },
+    });
+
+    if (existingFollow) {
+      await prisma.follows.delete({
+        where: {
+          followerId_followingId: {
+            followerId: followerId,
+            followingId: followingId,
+          },
+        },
+      });
+
+      return {
+        success: true,
+        message: `User ${followerId} unfollowed user ${followingId}`,
+      };
+    } else {
+      await prisma.follows.create({
+        data: {
+          followerId: followerId,
+          followingId: followingId,
+        },
+      });
+
+      return {
+        success: true,
+        message: `User ${followerId} followed user ${followingId}`,
+      };
+    }
+  } catch (error) {
+    return { success: false, error:formatError(error)  };
+  }
+};
+
+export const getUserDetailsAction = async (userId: number) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        image: true,
+        isAdmin: true,
+        createdAt: true,
+        followers:true,
+        following:true,
+      },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+
+    return { success: true, user };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+

@@ -28,6 +28,9 @@ model User {
   PostComment PostComment[]
 
   PostCommentReply PostCommentReply[]
+
+  followers Follows[] @relation("following")
+  following Follows[] @relation("follower")
 }
 
 model Post {
@@ -39,9 +42,8 @@ model Post {
   userId Int
   user   User @relation(fields: [userId], references: [id])
 
-  likes PostLike[]
-  isBlocked   Boolean  @default(false)
-
+  likes     PostLike[]
+  isBlocked Boolean    @default(false)
 
   disLikes PostDisLike[]
 
@@ -52,7 +54,7 @@ model PostLike {
   id     Int  @id @default(autoincrement())
   userId Int
   postId Int
-  post   Post @relation(fields: [postId], references: [id], onDelete:Cascade)
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@unique([postId, userId])
 }
@@ -61,7 +63,7 @@ model PostDisLike {
   id     Int  @id @default(autoincrement())
   userId Int
   postId Int
-  post   Post @relation(fields: [postId], references: [id],onDelete: Cascade)
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@unique([postId, userId])
 }
@@ -72,7 +74,7 @@ model PostComment {
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
   postId    Int
-  post      Post     @relation(fields: [postId], references: [id],onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   PostCommentLike PostCommentLike[]
@@ -84,15 +86,24 @@ model PostCommentLike {
   id          Int         @id @default(autoincrement())
   userId      Int
   commentId   Int
-  postComment PostComment @relation(fields: [commentId], references: [id],onDelete: Cascade)
+  postComment PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
 }
 
 model PostCommentReply {
-  id        Int      @id @default(autoincrement())
+  id        Int         @id @default(autoincrement())
   reply     String
   userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
   commentId Int
   comment   PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  createdAt DateTime    @default(now())
+}
+
+model Follows {
+  followerId  Int
+  follower    User @relation("follower", fields: [followerId], references: [id])
+  followingId Int
+  following   User @relation("following", fields: [followingId], references: [id])
+
+  @@id([followerId, followingId])
 }

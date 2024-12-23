@@ -111,7 +111,7 @@ export default function Page() {
                   {errors.confirmPassword?.message}
                 </AnimatedError>
               </div>
-              <PrimaryButton className="w-fit mt-7 mx-auto" type="submit" disabled={isLoading}>
+              <PrimaryButton className="w-[184px] mt-7 mx-auto" type="submit" disabled={isLoading}>
                 SIGN UP
               </PrimaryButton>
             </form>
