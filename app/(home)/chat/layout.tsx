@@ -1,7 +1,7 @@
 import NavBar from "@/components/NavBar";
 import React from "react";
-import LayoutResponsive from "../LayoutResponsive";
 import ChatSideBar from "./_components/ChatSideBar";
+import LayoutResponsive from "./_components/LayoutResponsive";
 
 export default function ({
   children,
