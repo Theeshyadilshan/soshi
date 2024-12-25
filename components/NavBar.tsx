@@ -26,8 +26,8 @@ export default async function NavBar() {
   const session = await getServerSession(authOptions);
 
   return (
-    <nav className="bg-primary p-6 fixed w-full">
-      <div className="flex items-center justify-between">
+    <nav className="bg-primary h-[10svh] px-4 flex items-center fixed w-full">
+      <div className="flex items-center justify-between w-full">
         <div className="flex text-white items-center gap-3">
           <NavBarDrawerIcon />
           <Sheet>

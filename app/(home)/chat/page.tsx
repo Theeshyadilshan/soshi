@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { MdVideoCall, MdOutlineCall } from "react-icons/md";
 import Chat from "./_components/Chat";
 import { ChatUser, useChatStore } from "@/store/useChatStore";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 
 export default function page() {
@@ -22,7 +22,7 @@ export default function page() {
   }, [searchParams])
   return (
     <div>
-      <div className="flex justify-between items-center border-b-[1px] border-[#2C3E5066] px-2">
+      <div className="flex justify-between items-center border-b-[1px] border-[#2C3E5066] px-[2svh] h-[9svh]">
         <div className="flex gap-2">
           <Image
             src={"/assets/profile.png"}

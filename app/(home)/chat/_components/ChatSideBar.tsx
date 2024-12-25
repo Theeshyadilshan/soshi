@@ -12,10 +12,10 @@ export default function ChatSideBar() {
   const hiddenClass = userId === null ? "" : "max-lg:hidden";
   return (
     <div className={`${hiddenClass} lg:w-[250px] xl:w-[302px] max-lg:w-[calc(100%-302px)] max-md:w-full bg-[#FCFCFC] fixed `}>
-      <div className="p-3">
+      <div className="h-[8svh] flex items-center justify-center">
         <ChatSearch />
       </div>
-      <div className="h-[76vh] overflow-y-auto mt-1">
+      <div className="h-[80svh] overflow-y-auto mt-1">
         {users.map((user) => (
           <UserTile key={user.id} userId={user.id} userName={user.name} />
         ))}

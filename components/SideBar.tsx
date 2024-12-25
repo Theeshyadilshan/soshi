@@ -28,7 +28,7 @@ export default function SideBar() {
   }, []);
 
   return (
-    <div className="max-md:hidden mt-28">
+    <div className="max-md:hidden mt-[10svh]">
       {isOpen ? (
         <motion.div
           initial={mounted ? "closed" : false}
@@ -36,7 +36,7 @@ export default function SideBar() {
           exit="closed"
           variants={sidebarVariants}
           transition={{ duration: 0.3 }}
-          className="w-[302px] px-4 py-4 fixed overflow-y-auto h-[85vh]"
+          className="w-[302px] px-4 py-4 fixed overflow-y-auto h-[88svh]"
         >
           <SideBarContent />
         </motion.div>
@@ -47,7 +47,7 @@ export default function SideBar() {
           exit="open"
           variants={sidebarVariants}
           transition={{ duration: 0.3 }}
-          className="py-5 overflow-y-auto px-3  h-[85vh] fixed w-[302px]"
+          className="py-5 overflow-y-auto px-3  h-[88svh] fixed w-[302px]"
         >
           <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
           <SideBarNavSmallItem href="/" Icon={ArchiveIcon} text="Shorts" />
