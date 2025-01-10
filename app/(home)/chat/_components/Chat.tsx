@@ -1,6 +1,7 @@
 import React from "react";
 import ChatMsg from "./ChatMsg";
-import { FaSmile, FaFile } from "react-icons/fa";
+import { FaSmile } from "react-icons/fa";
+import { IoSend } from "react-icons/io5";
 
 export default function Chat() {
   return (
@@ -16,8 +17,8 @@ export default function Chat() {
         <div className="border-2 border-black rounded-lg flex px-[4svh] mx-[3svh] py-3 w-full">
           <input className="w-full outline-none" type="text" />
           <div className="flex items-center gap-4">
-            <FaSmile size={20} />
-            <FaFile size={20} />
+            <FaSmile size={20} className="cursor-pointer"/>
+            <IoSend size={20} className="cursor-pointer"/>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getUserDetailsAction, toggleFollowAction } from "@/actions/user";
+import { getFollowersAction, getUserDetailsAction, toggleFollowAction } from "@/actions/user";
 
 export const useUser = () => {
   const queryClient = useQueryClient();
@@ -19,8 +19,24 @@ export const useUser = () => {
       queryClient.invalidateQueries({ queryKey: ["user", userId] });
     },
   });
+  const getFollowers = () => {
+    return useQuery({
+      queryKey: ["followers"],
+      queryFn: async () => {
+        const result = await getFollowersAction();
+        if (!result.success) {
+          throw new Error(result.error || "Failed to fetch followers");
+        }
+        return result.followers;
+      },
+      retry: 2,
+      refetchOnWindowFocus: false,
+    });
+  };
+  
 
   return {
+    getFollowers,
     getUserDetails,
     toggleFollow,
   };

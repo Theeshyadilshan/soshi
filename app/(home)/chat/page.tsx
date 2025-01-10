@@ -1,25 +1,49 @@
-'use client'
+"use client";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { MdVideoCall, MdOutlineCall } from "react-icons/md";
 import Chat from "./_components/Chat";
 import { ChatUser, useChatStore } from "@/store/useChatStore";
+import ChatMain from "@/public/assets/chat-main.png";
 import { useSearchParams } from "next/navigation";
 
-
 export default function page() {
-  const [user, setUser] = useState<ChatUser | null>(null);
+  const [user, setUser] = useState<ChatUser | null>();
   const { getUserById } = useChatStore();
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const userId = searchParams.get('userId');
+    const userId = searchParams.get("userId");
     if (userId) {
-      const parsedUserId = parseInt(userId, 10); 
+      const parsedUserId = parseInt(userId, 10);
       const user = getUserById(parsedUserId);
-      setUser(user || null);
+      setUser(user);
+    } else {
+      setUser(null);
     }
-  }, [searchParams])
+  }, [searchParams]);
+
+  if (!user) {
+    return (
+      <div className="px-[2svh] h-[90svh] flex items-center justify-center">
+        <div>
+          <Image
+            src={ChatMain}
+            alt="logo"
+            width={197 * 2}
+            height={186 * 2}
+            className="max-md:hidden mx-auto w-[197px] h-[186px]"
+          />
+          <h1 className="text-[32px] font-bold text-center mt-2 text-[#12395D]">
+            Welcome to SHOSI chat !
+          </h1>
+          <h3 className="text-[14px] font-medium text-center text-[#12395D]">
+            Connect with friends and start conversations.
+          </h3>
+        </div>
+      </div>
+    );
+  }
   return (
     <div>
       <div className="flex justify-between items-center border-b-[1px] border-[#2C3E5066] px-[2svh] h-[9svh]">
@@ -46,7 +70,7 @@ export default function page() {
           </div>
         </div>
       </div>
-      <Chat/>
+      <Chat />
     </div>
   );
 }
