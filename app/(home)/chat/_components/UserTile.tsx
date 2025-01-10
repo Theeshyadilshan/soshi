@@ -2,10 +2,10 @@
 import Image from "next/image";
 import React from "react";
 
-export default function UserTile({ userId,userName }: { userId: number,userName:string }) {
+export default function UserTile({ chatId,userName }: { chatId: number,userName:string }) {
   const handleClick = () => {
     const currentUrl = new URL(window.location.href);
-    currentUrl.searchParams.set("userId", userId.toString());
+    currentUrl.searchParams.set("chatId", chatId.toString());
     window.history.pushState({}, "", currentUrl.toString());
   };
 

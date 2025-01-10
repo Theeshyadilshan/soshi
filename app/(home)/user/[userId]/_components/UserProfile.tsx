@@ -6,7 +6,10 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import { BiMessageRounded } from "react-icons/bi";
 import React from "react";
+import { createChatIfNotExists } from "@/actions/chat";
+import { useRouter } from "next/navigation";
 
 export default function UserProfile() {
   const params = useParams();
@@ -16,12 +19,18 @@ export default function UserProfile() {
   const { getUserDetails, toggleFollow } = useUser();
   const { data, isLoading } = getUserDetails(Number(userId));
   const user = data?.user;
+  const router = useRouter()
 
   const pathname = usePathname();
   const isActive = (link: string) => {
     return pathname === link ? "bg-[#F2EDED]" : "bg-[#FFF]";
   };
-
+  const sendMsg = async() => {
+    if (user) {
+      const chat = await createChatIfNotExists(user.id);
+      router.push(`/chat/?chatId=${chat.chat?.id}`)
+    }
+  };
   return (
     <div>
       <div className="flex justify-center my-4">
@@ -47,31 +56,34 @@ export default function UserProfile() {
                   <span> Followers </span>
                 </div>
                 <div>
-                  <span className="font-[500]">
-
-                    {user?.following.length}{" "}
-                  </span>
+                  <span className="font-[500]">{user?.following.length} </span>
                   <span> Following</span>
                 </div>
               </div>
-              {userId === currentUser?.id ? (
-                <Link href="/">
-                  <PrimaryButton className="h-[41px] w-[126px] max-md:h-[38px] max-md:w-[121px] text-sm font-normal">
-                    Edit Profile
+              <div className="flex gap-2 items-center">
+                {userId === currentUser?.id ? (
+                  <Link href="/">
+                    <PrimaryButton className="h-[41px] w-[126px] max-md:h-[38px] max-md:w-[121px] text-sm font-normal">
+                      Edit Profile
+                    </PrimaryButton>
+                  </Link>
+                ) : (
+                  <PrimaryButton
+                    className="h-[41px] w-[126px] max-md:h-[38px] max-md:w-[121px] text-sm font-normal"
+                    onClick={() => toggleFollow.mutate(Number(userId))}
+                  >
+                    {user?.followers.some(
+                      (follower) =>
+                        follower.followerId === Number(currentUser?.id)
+                    )
+                      ? "Unfollow"
+                      : "follow"}
                   </PrimaryButton>
-                </Link>
-              ) : (
-                <PrimaryButton
-                  className="h-[41px] w-[126px] max-md:h-[38px] max-md:w-[121px] text-sm font-normal"
-                  onClick={() => toggleFollow.mutate(Number(userId))}
-                >
-                  {user?.followers.some(
-                    (follower) => follower.followerId === Number(currentUser?.id)
-                  )
-                    ? "Unfollow"
-                    : "follow"}
-                </PrimaryButton>
-              )}
+                )}
+                <button onClick={sendMsg}>
+                  <BiMessageRounded size={30} />
+                </button>
+              </div>
             </div>
           </div>
         )}

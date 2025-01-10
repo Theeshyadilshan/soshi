@@ -6,24 +6,34 @@ import Chat from "./_components/Chat";
 import { ChatUser, useChatStore } from "@/store/useChatStore";
 import ChatMain from "@/public/assets/chat-main.png";
 import { useSearchParams } from "next/navigation";
+import { useChats } from "@/hooks/useChats";
+import { useSession } from "next-auth/react";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 export default function page() {
-  const [user, setUser] = useState<ChatUser | null>();
-  const { getUserById } = useChatStore();
+  const [chatId, setChatId] = useState<string | null>();
+  const { getChatDataById } = useChats();
   const searchParams = useSearchParams();
+  const { data: session, status } = useSession();
+
+  const {
+    data: chat,
+    isLoading,
+    error,
+  } = getChatDataById(chatId ? parseInt(chatId) : 0);
 
   useEffect(() => {
-    const userId = searchParams.get("userId");
-    if (userId) {
-      const parsedUserId = parseInt(userId, 10);
-      const user = getUserById(parsedUserId);
-      setUser(user);
-    } else {
-      setUser(null);
-    }
+    const chatId = searchParams.get("chatId");
+    setChatId(chatId);
   }, [searchParams]);
-
-  if (!user) {
+  if (isLoading) {
+    return (
+      <div className="px-[2svh] h-[90svh] flex items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+  if (!chatId) {
     return (
       <div className="px-[2svh] h-[90svh] flex items-center justify-center">
         <div>
@@ -55,7 +65,12 @@ export default function page() {
             height={50}
           />
           <div className="flex flex-col justify-center">
-            <h4 className="text-sm font-medium">{user?.name}</h4>
+            <h4 className="text-sm font-medium">
+              {chat?.name ??
+                chat?.users.filter(
+                  (user) => user.id !== Number(session?.user.id)
+                )[0].name}
+            </h4>
             <span className="text-green-500 text-[12px] font-medium">
               Active
             </span>

@@ -31,6 +31,10 @@ model User {
 
   followers Follows[] @relation("following")
   following Follows[] @relation("follower")
+
+  Message Message[]
+
+  Chat Chat[]
 }
 
 model Post {
@@ -106,4 +110,23 @@ model Follows {
   following   User @relation("following", fields: [followingId], references: [id])
 
   @@id([followerId, followingId])
+}
+
+model Chat {
+  id          Int     @id @default(autoincrement())
+  name        String?
+  users       User[]
+  messages    Message[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Message {
+  id          Int     @id @default(autoincrement())
+  content     String
+  chatId      Int
+  chat        Chat       @relation(fields: [chatId], references: [id])
+  senderId    Int
+  sender      User       @relation(fields: [senderId], references: [id])
+  createdAt   DateTime   @default(now())
 }

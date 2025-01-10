@@ -5,13 +5,15 @@ import UserTile from "./UserTile";
 import { useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/useUser";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { useChats } from "@/hooks/useChats";
+import { useSession } from "next-auth/react";
 
 export default function ChatSideBar() {
-  const { users } = useChatStore();
-  const { getFollowers } = useUser();
-  const { data, error, isLoading } = getFollowers();
+  const { getChats } = useChats();
+  const { data, error, isLoading } = getChats();
   const searchParams = useSearchParams();
   const userId = searchParams.get("userId");
+  const { data: session, status } = useSession();
 
   const hiddenClass = userId === null ? "" : "max-lg:hidden";
   return (
@@ -28,7 +30,16 @@ export default function ChatSideBar() {
           </div>
         ) : (
           data?.map((user) => (
-            <UserTile key={user.id} userId={user.id} userName={user.name} />
+            <UserTile
+              key={user.id}
+              chatId={user.id}
+              userName={
+                user.name ??
+                user.users.filter(
+                  (user) => user.id !== Number(session?.user.id)
+                )[0].name
+              }
+            />
           ))
         )}
       </div>
