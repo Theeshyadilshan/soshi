@@ -1,9 +1,7 @@
 "use client";
-import { useChatStore } from "@/store/useChatStore";
 import ChatSearch from "./ChatSearch";
 import UserTile from "./UserTile";
 import { useSearchParams } from "next/navigation";
-import { useUser } from "@/hooks/useUser";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useChats } from "@/hooks/useChats";
 import { useSession } from "next-auth/react";
@@ -12,10 +10,10 @@ export default function ChatSideBar() {
   const { getChats } = useChats();
   const { data, error, isLoading } = getChats();
   const searchParams = useSearchParams();
-  const userId = searchParams.get("userId");
+  const chatId = searchParams.get("chatId");
   const { data: session, status } = useSession();
 
-  const hiddenClass = userId === null ? "" : "max-lg:hidden";
+  const hiddenClass = chatId === null ? "" : "max-lg:hidden";
   return (
     <div
       className={`${hiddenClass} lg:w-[250px] xl:w-[302px] max-lg:w-[calc(100%-302px)] max-md:w-full bg-[#FCFCFC] fixed `}

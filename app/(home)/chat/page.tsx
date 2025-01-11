@@ -9,12 +9,14 @@ import { useSearchParams } from "next/navigation";
 import { useChats } from "@/hooks/useChats";
 import { useSession } from "next-auth/react";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { usePusher } from "@/providers/PusherContextProvide";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
   const { getChatDataById } = useChats();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
+  const { channel } = usePusher();
 
   const {
     data: chat,
@@ -26,6 +28,15 @@ export default function page() {
     const chatId = searchParams.get("chatId");
     setChatId(chatId);
   }, [searchParams]);
+
+  useEffect(() => {
+    if (channel)
+      channel.bind("new-message", (data: any) => {
+        console.log("New message received:", data.message);
+        console.log("Chat details:", data.chat);
+      });
+  }, [chat]);
+
   if (isLoading) {
     return (
       <div className="px-[2svh] h-[90svh] flex items-center justify-center">
@@ -85,7 +96,12 @@ export default function page() {
           </div>
         </div>
       </div>
-      <Chat />
+      <Chat
+        recieverId={
+          chat?.users.filter((user) => user.id !== Number(session?.user.id))[0]
+            .id
+        }
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
-'use server'
+"use server";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/prisma";
+import { pusher } from "@/lib/pusher";
 import { formatError } from "@/lib/utils";
 import { getServerSession } from "next-auth";
 
@@ -32,6 +33,9 @@ export const sendMessageAction = async (
           },
         ],
       },
+      include: {
+        users: true,
+      },
     });
 
     if (!chat) {
@@ -41,6 +45,9 @@ export const sendMessageAction = async (
             connect: [{ id: senderId }, { id: receiverId }],
           },
         },
+        include: {
+          users: true,
+        },
       });
     }
 
@@ -49,6 +56,25 @@ export const sendMessageAction = async (
         content,
         chatId: chat.id,
         senderId,
+      },
+    });
+
+    await pusher.trigger(`channel-${receiverId}`, "new-message", {
+      chat: {
+        id: chat.id,
+        createdAt: chat.createdAt,
+        updatedAt: chat.updatedAt,
+        users: chat.users.map((user) => ({
+          id: user.id,
+          name: user.name,
+          username: user.username,
+        })),
+      },
+      message: {
+        id: message.id,
+        content: message.content,
+        senderId: message.senderId,
+        createdAt: message.createdAt,
       },
     });
 
@@ -129,7 +155,7 @@ export const fetchChatsForUser = async () => {
         },
       },
       include: {
-        users: true,  
+        users: true,
         messages: {
           take: 5,
           orderBy: {
@@ -202,5 +228,3 @@ export const fetchChatByIdAction = async (chatId: number) => {
     };
   }
 };
-
-

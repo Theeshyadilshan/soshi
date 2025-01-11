@@ -8,9 +8,9 @@ export default function LayoutResponsive({
   children: React.ReactNode;
 }) {
   const searchParams = useSearchParams();
-  const userId = searchParams.get('userId'); 
+  const chatId = searchParams.get('chatId'); 
 
-  const hiddenClass = userId === null ? 'max-lg:hidden' : '';
+  const hiddenClass = chatId === null ? 'max-lg:hidden' : '';
 
   return (
     <div

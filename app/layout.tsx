@@ -6,6 +6,7 @@ import SideBar from "@/components/SideBar";
 import NextAuthProvider from "@/providers/NextAuthProvider";
 import { Toaster } from "@/components/ui/toaster";
 import QueryProvider from "@/providers/QueryProvider";
+import { PusherProvider } from "@/providers/PusherContextProvide";
 
 const poppins = Poppins({
   weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
@@ -27,10 +28,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${poppins.className} antialiased`}>
         <NextAuthProvider>
-        <QueryProvider>
-          {children}
-          <Toaster />
-          </QueryProvider>
+          <PusherProvider>
+            <QueryProvider>
+              {children}
+              <Toaster />
+            </QueryProvider>
+          </PusherProvider>
         </NextAuthProvider>
       </body>
     </html>
