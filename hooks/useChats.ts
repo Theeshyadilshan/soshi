@@ -18,6 +18,7 @@ export const useChats = () => {
       refetchOnWindowFocus: false,
     });
   };
+
   const getChatDataById = (chatId: number) => {
     return useQuery({
       queryKey: ["chat", chatId],
@@ -28,14 +29,55 @@ export const useChats = () => {
         }
         return result.chat;
       },
-      enabled: !!chatId, 
+      enabled: !!chatId,
       retry: 2,
       refetchOnWindowFocus: false,
     });
   };
 
+  const addMessage = (chatId: number, content: string, senderId: number) => {
+    const newMessage = {
+      id: Date.now(),
+      content,
+      senderId: senderId,
+      createdAt: new Date(),
+    };
+
+    queryClient.setQueryData(["chat", chatId], (oldData: any) => {
+      if (!oldData) return;
+
+      return {
+        ...oldData,
+        messages: [...oldData.messages, newMessage],
+      };
+    });
+
+    queryClient.setQueryData(["chats"], (oldChats: any[]) => {
+      if (!oldChats) return;
+
+      const updatedChats = oldChats.map((chat) => {
+        if (chat.id === chatId) {
+          return {
+            ...chat,
+            messages: [newMessage, ...chat.messages],
+          };
+        }
+        return chat;
+      });
+
+      const chatIndex = updatedChats.findIndex((chat) => chat.id === chatId);
+      if (chatIndex !== -1) {
+        const [targetChat] = updatedChats.splice(chatIndex, 1);
+        updatedChats.unshift(targetChat);
+      }
+
+      return updatedChats;
+    });
+  };
+
   return {
+    addMessage,
     getChats,
-    getChatDataById
+    getChatDataById,
   };
 };

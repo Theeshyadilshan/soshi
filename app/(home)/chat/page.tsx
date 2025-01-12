@@ -13,7 +13,7 @@ import { usePusher } from "@/providers/PusherContextProvide";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
-  const { getChatDataById } = useChats();
+  const { getChatDataById, addMessage } = useChats();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const { channel } = usePusher();
@@ -32,10 +32,9 @@ export default function page() {
   useEffect(() => {
     if (channel)
       channel.bind("new-message", (data: any) => {
-        console.log("New message received:", data.message);
-        console.log("Chat details:", data.chat);
+        addMessage(data.chat.id, data.message.content, data.message.senderId);
       });
-  }, [chat]);
+  }, [channel]);
 
   if (isLoading) {
     return (
@@ -97,10 +96,12 @@ export default function page() {
         </div>
       </div>
       <Chat
-        recieverId={
+        receiverId={
           chat?.users.filter((user) => user.id !== Number(session?.user.id))[0]
             .id
         }
+        messages={chat?.messages ?? []}
+        chatId={chatId}
       />
     </div>
   );

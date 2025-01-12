@@ -37,6 +37,7 @@ export default function ChatSideBar() {
                   (user) => user.id !== Number(session?.user.id)
                 )[0].name
               }
+              lastMsg={user.messages[0].content}
             />
           ))
         )}

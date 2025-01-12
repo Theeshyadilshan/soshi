@@ -2,7 +2,15 @@
 import Image from "next/image";
 import React from "react";
 
-export default function UserTile({ chatId,userName }: { chatId: number,userName:string }) {
+export default function UserTile({
+  chatId,
+  userName,
+  lastMsg,
+}: {
+  chatId: number;
+  userName: string;
+  lastMsg: string;
+}) {
   const handleClick = () => {
     const currentUrl = new URL(window.location.href);
     currentUrl.searchParams.set("chatId", chatId.toString());
@@ -20,7 +28,13 @@ export default function UserTile({ chatId,userName }: { chatId: number,userName:
         width={50}
         height={50}
       />
-      <h3>{userName}</h3>
+      <div>
+        <h3 className="line-clamp-1">{userName}</h3>
+
+        <h5 className="line-clamp-1 text-sm text-slate-500">
+          {lastMsg}
+        </h5>
+      </div>
     </div>
   );
 }
