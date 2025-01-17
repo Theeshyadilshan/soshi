@@ -1,5 +1,10 @@
 import { fetchChatByIdAction, fetchChatsForUser } from "@/actions/chat";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 
 export const useChats = () => {
   const queryClient = useQueryClient();
@@ -19,16 +24,24 @@ export const useChats = () => {
     });
   };
 
-  const getChatDataById = (chatId: number) => {
-    return useQuery({
+  const getChatDataById = (chatId: number, pageSize: number = 5) => {
+    return useInfiniteQuery({
       queryKey: ["chat", chatId],
-      queryFn: async () => {
-        const result = await fetchChatByIdAction(chatId);
+      queryFn: async ({ pageParam = 0 }) => {
+        const result = await fetchChatByIdAction(chatId, pageSize, pageParam);
         if (!result.success) {
           throw new Error(result.error || "Failed to fetch chat");
         }
         return result.chat;
       },
+      getNextPageParam: (lastPage, allPages) => {
+        const lastMessagesCount = lastPage!.messages.length;
+        if (lastMessagesCount < pageSize) {
+          return undefined;
+        }
+        return allPages.length * pageSize;
+      },
+      initialPageParam: 0,
       enabled: !!chatId,
       retry: 2,
       refetchOnWindowFocus: false,
@@ -39,16 +52,26 @@ export const useChats = () => {
     const newMessage = {
       id: Date.now(),
       content,
-      senderId: senderId,
+      senderId,
       createdAt: new Date(),
     };
 
     queryClient.setQueryData(["chat", chatId], (oldData: any) => {
       if (!oldData) return;
 
+      const updatedPages = oldData.pages.map((page: any, index: number) => {
+        if (index === 0) {
+          return {
+            ...page,
+            messages: [newMessage, ...page.messages],
+          };
+        }
+        return page;
+      });
+
       return {
         ...oldData,
-        messages: [...oldData.messages, newMessage],
+        pages: updatedPages,
       };
     });
 

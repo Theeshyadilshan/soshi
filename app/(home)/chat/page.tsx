@@ -2,7 +2,7 @@
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { MdVideoCall, MdOutlineCall } from "react-icons/md";
-import Chat from "./_components/Chat";
+import Chat, { Messages } from "./_components/Chat";
 import { ChatUser, useChatStore } from "@/store/useChatStore";
 import ChatMain from "@/public/assets/chat-main.png";
 import { useSearchParams } from "next/navigation";
@@ -10,6 +10,7 @@ import { useChats } from "@/hooks/useChats";
 import { useSession } from "next-auth/react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { usePusher } from "@/providers/PusherContextProvide";
+import { useInView } from "react-intersection-observer";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
@@ -18,11 +19,24 @@ export default function page() {
   const { data: session, status } = useSession();
   const { channel } = usePusher();
 
-  const {
-    data: chat,
-    isLoading,
-    error,
-  } = getChatDataById(chatId ? parseInt(chatId) : 0);
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
+    getChatDataById(chatId ? parseInt(chatId) : 0);
+  const messages =
+    (data?.pages.flatMap((page) => page?.messages) as Messages[]) ?? [];
+  const receiver = data?.pages[0]?.users.filter(
+    (user) => user.id !== Number(session?.user.id)
+  )[0];
+  const receiverId = receiver?.id;
+  const receiverName = receiver?.name;
+
+  const { ref: loadMoreRef, inView } = useInView({
+    triggerOnce: false,
+    onChange: (inView) => {
+      if (inView && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    },
+  });
 
   useEffect(() => {
     const chatId = searchParams.get("chatId");
@@ -75,12 +89,7 @@ export default function page() {
             height={50}
           />
           <div className="flex flex-col justify-center">
-            <h4 className="text-sm font-medium">
-              {chat?.name ??
-                chat?.users.filter(
-                  (user) => user.id !== Number(session?.user.id)
-                )[0].name}
-            </h4>
+            <h4 className="text-sm font-medium">{receiverName}</h4>
             <span className="text-green-500 text-[12px] font-medium">
               Active
             </span>
@@ -96,12 +105,12 @@ export default function page() {
         </div>
       </div>
       <Chat
-        receiverId={
-          chat?.users.filter((user) => user.id !== Number(session?.user.id))[0]
-            .id
-        }
-        messages={chat?.messages ?? []}
+        receiverId={receiverId}
+        key={chatId}
+        messages={messages ?? []}
         chatId={chatId}
+        ref={loadMoreRef}
+        isFetchingNextPage={isFetchingNextPage}
       />
     </div>
   );

@@ -171,7 +171,7 @@ export const fetchChatsForUser = async () => {
   }
 };
 
-export const fetchChatByIdAction = async (chatId: number) => {
+export const fetchChatByIdAction = async (chatId: number, take: number, skip: number) => {
   try {
     const chat = await prisma.chat.findUnique({
       where: {
@@ -203,8 +203,10 @@ export const fetchChatByIdAction = async (chatId: number) => {
             createdAt: true,
           },
           orderBy: {
-            createdAt: "asc",
+            createdAt: "desc",
           },
+          take,
+          skip,
         },
       },
     });
@@ -228,3 +230,4 @@ export const fetchChatByIdAction = async (chatId: number) => {
     };
   }
 };
+
