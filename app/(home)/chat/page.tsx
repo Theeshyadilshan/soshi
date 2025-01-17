@@ -9,8 +9,9 @@ import { useSearchParams } from "next/navigation";
 import { useChats } from "@/hooks/useChats";
 import { useSession } from "next-auth/react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { usePusher } from "@/providers/PusherContextProvide";
+import { usePusher } from "@/providers/PusherContextProvider";
 import { useInView } from "react-intersection-observer";
+import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
@@ -18,6 +19,8 @@ export default function page() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const { channel } = usePusher();
+  const { addUserId, userIds } = useCheckOnlineStore();
+  const { presenceChannel } = usePusher();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     getChatDataById(chatId ? parseInt(chatId) : 0);
@@ -37,6 +40,17 @@ export default function page() {
       }
     },
   });
+
+  useEffect(() => {
+    if (receiverId) {
+      addUserId(
+        receiverId.toString(),
+        presenceChannel?.members.get(receiverId.toString())
+      );console.log(presenceChannel?.members.get(receiverId.toString()));
+    }
+    
+    
+  }, [receiverId]);
 
   useEffect(() => {
     const chatId = searchParams.get("chatId");
@@ -91,7 +105,7 @@ export default function page() {
           <div className="flex flex-col justify-center">
             <h4 className="text-sm font-medium">{receiverName}</h4>
             <span className="text-green-500 text-[12px] font-medium">
-              Active
+              {receiverId && userIds[receiverId]?.online ? "Online" : "Offline"}
             </span>
           </div>
         </div>
@@ -106,7 +120,7 @@ export default function page() {
       </div>
       <Chat
         receiverId={receiverId}
-        key={chatId}
+        // key={chatId}
         messages={messages ?? []}
         chatId={chatId}
         ref={loadMoreRef}

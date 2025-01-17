@@ -58,22 +58,29 @@ export const useChats = () => {
 
     queryClient.setQueryData(["chat", chatId], (oldData: any) => {
       if (!oldData) return;
-
+    
       const updatedPages = oldData.pages.map((page: any, index: number) => {
         if (index === 0) {
-          return {
-            ...page,
-            messages: [newMessage, ...page.messages],
-          };
+          const messageExists = page.messages.some(
+            (message: any) => message.id === newMessage.id
+          );
+    
+          if (!messageExists) {
+            return {
+              ...page,
+              messages: [newMessage, ...page.messages],
+            };
+          }
         }
         return page;
       });
-
+    
       return {
         ...oldData,
         pages: updatedPages,
       };
     });
+    
 
     queryClient.setQueryData(["chats"], (oldChats: any[]) => {
       if (!oldChats) return;

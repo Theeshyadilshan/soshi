@@ -6,7 +6,7 @@ import SideBar from "@/components/SideBar";
 import NextAuthProvider from "@/providers/NextAuthProvider";
 import { Toaster } from "@/components/ui/toaster";
 import QueryProvider from "@/providers/QueryProvider";
-import { PusherProvider } from "@/providers/PusherContextProvide";
+import { PusherProvider } from "@/providers/PusherContextProvider";
 
 const poppins = Poppins({
   weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
