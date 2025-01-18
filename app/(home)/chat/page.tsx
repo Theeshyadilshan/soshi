@@ -19,8 +19,8 @@ export default function page() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const { channel } = usePusher();
-  const { addUserId, userIds } = useCheckOnlineStore();
-  const { presenceChannel } = usePusher();
+  const { updateUserStatus, userIds } = useCheckOnlineStore();
+  const { presenceChannel,subscriptionSucceeded } = usePusher();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     getChatDataById(chatId ? parseInt(chatId) : 0);
@@ -42,15 +42,13 @@ export default function page() {
   });
 
   useEffect(() => {
-    if (receiverId) {
-      addUserId(
+    if (receiverId && presenceChannel&&subscriptionSucceeded) {
+      updateUserStatus(
         receiverId.toString(),
-        presenceChannel?.members.get(receiverId.toString())
-      );console.log(presenceChannel?.members.get(receiverId.toString()));
+        presenceChannel.members.get(receiverId.toString()) ? true : false
+      );
     }
-    
-    
-  }, [receiverId]);
+  }, [receiverId, presenceChannel,subscriptionSucceeded]);
 
   useEffect(() => {
     const chatId = searchParams.get("chatId");
@@ -105,7 +103,10 @@ export default function page() {
           <div className="flex flex-col justify-center">
             <h4 className="text-sm font-medium">{receiverName}</h4>
             <span className="text-green-500 text-[12px] font-medium">
-              {receiverId && userIds[receiverId]?.online ? "Online" : "Offline"}
+              {receiverId &&
+              userIds.find((user) => user.id === receiverId.toString())?.online
+                ? "Online"
+                : "Offline"}
             </span>
           </div>
         </div>

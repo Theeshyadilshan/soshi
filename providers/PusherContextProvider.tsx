@@ -6,45 +6,58 @@ import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 
 interface PusherContextType {
   channel: Channel | null;
-  presenceChannel:PresenceChannel|null
+  presenceChannel: PresenceChannel | null;
+  subscriptionSucceeded:boolean
+
 }
 
 const PusherContext = createContext<PusherContextType | undefined>(undefined);
 
 export const PusherProvider = ({ children }: { children: React.ReactNode }) => {
   const [channel, setChannel] = useState<Channel | null>(null);
-  const [presenceChannel, setPresenceChannel] = useState<PresenceChannel | null>(null);
+  const [presenceChannel, setPresenceChannel] =
+    useState<PresenceChannel | null>(null);
   const { data: session } = useSession();
-  const { updateUserStatus } = useCheckOnlineStore();
+  const { updateUserStatus, userIds } = useCheckOnlineStore();
+  const [subscriptionSucceeded, setSubscriptionSucceeded] = useState(false);
 
   useEffect(() => {
     const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY as string, {
       cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER as string,
+      authEndpoint: "/api/pusher/auth",
+      auth: {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      },
     });
     if (session?.user) {
       const newChannel = pusher.subscribe(`channel-${session.user.id}`);
       setChannel(newChannel);
 
       const newPresenceChannel = pusher.subscribe(
-        `presence-channel-${session.user.id}`
+        `presence-channel`
       ) as PresenceChannel;
-      
-      newPresenceChannel.bind("pusher:subscription_succeeded", (members: any) => {
-        console.log("Subscription succeeded:", members);
-      });
+
+      newPresenceChannel.bind(
+        "pusher:subscription_succeeded",
+        (members: any) => {
+          console.log("pusher:subscription_succeeded");
+          setSubscriptionSucceeded(true)
+        }
+      );
+
       newPresenceChannel.bind("pusher:member_added", (member: any) => {
-        console.log(member);
-        
+        console.log("member_added");
+
         updateUserStatus(member.id, true);
       });
-
       newPresenceChannel.bind("pusher:member_removed", (member: any) => {
-        console.log(member);
-        
+        console.log("member_removed");
+
         updateUserStatus(member.id, false);
       });
-
-      setPresenceChannel(presenceChannel)
+      setPresenceChannel(newPresenceChannel);
     }
 
     return () => {
@@ -52,18 +65,19 @@ export const PusherProvider = ({ children }: { children: React.ReactNode }) => {
         channel.unbind_all();
         pusher.unsubscribe(channel.name);
       }
-      if(presenceChannel){
+      if (presenceChannel) {
         presenceChannel.unbind_all();
         pusher.unsubscribe(presenceChannel.name);
       }
     };
-  }, [session]);
+  }, [session,]);
 
   return (
     <PusherContext.Provider
       value={{
         channel,
-        presenceChannel
+        presenceChannel,
+        subscriptionSucceeded
       }}
     >
       {children}
