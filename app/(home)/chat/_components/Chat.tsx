@@ -79,6 +79,7 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
                 >
                   <ChatMsg message={msg} />
                 </div>
+
                 {showDate && formattedShowDate && (
                   <div className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto">
                     {isToday(new Date(formattedShowDate))
@@ -89,8 +90,7 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
               </div>
             );
           })}
-          <div ref={ref} />
-          <div className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2">
+          <div ref={ref} className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2">
             {isToday(new Date(previousDate!))
               ? "Today"
               : format(new Date(previousDate!), "MMMM dd, yyyy")}
