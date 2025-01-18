@@ -7,8 +7,7 @@ import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 interface PusherContextType {
   channel: Channel | null;
   presenceChannel: PresenceChannel | null;
-  subscriptionSucceeded:boolean
-
+  subscriptionSucceeded: boolean;
 }
 
 const PusherContext = createContext<PusherContextType | undefined>(undefined);
@@ -32,18 +31,19 @@ export const PusherProvider = ({ children }: { children: React.ReactNode }) => {
       },
     });
     if (session?.user) {
-      const newChannel = pusher.subscribe(`channel-${session.user.id}`);
+      const newChannel =
+        channel ?? pusher.subscribe(`channel-${session.user.id}`);
       setChannel(newChannel);
 
-      const newPresenceChannel = pusher.subscribe(
-        `presence-channel`
-      ) as PresenceChannel;
+      const newPresenceChannel =
+        presenceChannel ??
+        (pusher.subscribe(`presence-channel`) as PresenceChannel);
 
       newPresenceChannel.bind(
         "pusher:subscription_succeeded",
         (members: any) => {
           console.log("pusher:subscription_succeeded");
-          setSubscriptionSucceeded(true)
+          setSubscriptionSucceeded(true);
         }
       );
 
@@ -70,14 +70,14 @@ export const PusherProvider = ({ children }: { children: React.ReactNode }) => {
         pusher.unsubscribe(presenceChannel.name);
       }
     };
-  }, [session,]);
+  }, [session]);
 
   return (
     <PusherContext.Provider
       value={{
         channel,
         presenceChannel,
-        subscriptionSucceeded
+        subscriptionSucceeded,
       }}
     >
       {children}
