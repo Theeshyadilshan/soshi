@@ -2,6 +2,7 @@ import NavBar from "@/components/NavBar";
 import SideBar from "@/components/SideBar";
 import React from "react";
 import LayoutResponsive from "./LayoutResponsive";
+import Call from "@/components/Call";
 
 
 export default function ({
@@ -16,6 +17,7 @@ export default function ({
         <SideBar />
         <LayoutResponsive>{children}</LayoutResponsive>
       </div>
+      <Call/>
     </div>
   );
 }

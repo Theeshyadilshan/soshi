@@ -12,6 +12,8 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { usePusher } from "@/providers/PusherContextProvider";
 import { useInView } from "react-intersection-observer";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
+import { useCallStore } from "@/store/useCallStore";
+import { startCall } from "@/actions/call";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
@@ -21,6 +23,7 @@ export default function page() {
   const { channel } = usePusher();
   const { updateUserStatus, userIds } = useCheckOnlineStore();
   const { presenceChannel, subscriptionSucceeded } = usePusher();
+  const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     getChatDataById(chatId ? parseInt(chatId) : 0);
@@ -28,6 +31,9 @@ export default function page() {
     (data?.pages.flatMap((page) => page?.messages) as Messages[]) ?? [];
   const receiver = data?.pages[0]?.users.filter(
     (user) => user.id !== Number(session?.user.id)
+  )[0];
+  const caller = data?.pages[0]?.users.filter(
+    (user) => user.id === Number(session?.user.id)
   )[0];
   const receiverId = receiver?.id;
   const receiverName = receiver?.name;
@@ -39,7 +45,7 @@ export default function page() {
         fetchNextPage();
       }
     },
-    threshold:0.5
+    threshold: 0.5,
   });
 
   useEffect(() => {
@@ -70,6 +76,13 @@ export default function page() {
       </div>
     );
   }
+  const handleStartCall = () => {
+    if (receiver) {
+      setIsIncomingCall(true);
+      setUser(receiver);
+      startCall("call", receiver.id, caller);
+    }
+  };
   if (!chatId) {
     return (
       <div className="px-[2svh] h-[90svh] flex items-center justify-center">
@@ -123,7 +136,10 @@ export default function page() {
           <div className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary">
             <MdVideoCall size={20} />
           </div>
-          <div className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary">
+          <div
+            className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary"
+            onClick={handleStartCall}
+          >
             <MdOutlineCall size={20} />
           </div>
         </div>
