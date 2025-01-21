@@ -1,7 +1,6 @@
 "use server";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/prisma";
-import { pusher } from "@/lib/pusher";
 import { formatError } from "@/lib/utils";
 import { getServerSession } from "next-auth";
 
@@ -58,8 +57,7 @@ export const sendMessageAction = async (
         senderId,
       },
     });
-
-    await pusher.trigger(`channel-${receiverId}`, "new-message", {
+    const data= {
       chat: {
         id: chat.id,
         createdAt: chat.createdAt,
@@ -76,9 +74,9 @@ export const sendMessageAction = async (
         senderId: message.senderId,
         createdAt: message.createdAt,
       },
-    });
+    };
 
-    return { success: true, message };
+    return { success: true, message,data };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
@@ -171,7 +169,11 @@ export const fetchChatsForUser = async () => {
   }
 };
 
-export const fetchChatByIdAction = async (chatId: number, take: number, skip: number) => {
+export const fetchChatByIdAction = async (
+  chatId: number,
+  take: number,
+  skip: number
+) => {
   try {
     const chat = await prisma.chat.findUnique({
       where: {
@@ -230,4 +232,3 @@ export const fetchChatByIdAction = async (chatId: number, take: number, skip: nu
     };
   }
 };
-

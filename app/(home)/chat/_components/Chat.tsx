@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { useChats } from "@/hooks/useChats";
 import { format, isToday } from "date-fns";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { useSocketIO } from "@/providers/SocketContextProvider";
 
 export type Messages = {
   id: number;
@@ -39,14 +40,21 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
     const { data: session } = useSession();
     const [message, setMessage] = useState<string>("");
     const { addMessage } = useChats();
+    const { socket } = useSocketIO();
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       setMessage(event.target.value);
     };
 
-    const handleSendMessage = () => {
-      if (receiverId && message.trim()) {
+    const handleSendMessage = async () => {
+      if (receiverId && message.trim() && socket) {
         addMessage(Number(chatId), message, Number(session?.user.id));
+        const data = {
+          chatId: Number(chatId),
+          message,
+          senderId: Number(session?.user.id),
+        };
+        socket.emit("new-message", { channel: receiverId, data });
         sendMessageAction(message, receiverId);
         setMessage("");
       }
@@ -90,7 +98,10 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
               </div>
             );
           })}
-          <div ref={ref} className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2">
+          <div
+            ref={ref}
+            className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2"
+          >
             {isToday(new Date(previousDate!))
               ? "Today"
               : format(new Date(previousDate!), "MMMM dd, yyyy")}

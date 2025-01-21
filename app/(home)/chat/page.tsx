@@ -13,6 +13,7 @@ import { useInView } from "react-intersection-observer";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
 import { startCall } from "@/actions/call";
+import { useSocketIO } from "@/providers/SocketContextProvider";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
@@ -20,6 +21,7 @@ export default function page() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   // const { channel } = usePusher();
+  const { socket } = useSocketIO();
   const { updateUserStatus, userIds } = useCheckOnlineStore();
   // const { presenceChannel, subscriptionSucceeded } = usePusher();
   const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
@@ -61,12 +63,12 @@ export default function page() {
     setChatId(chatId);
   }, [searchParams]);
 
-  // useEffect(() => {
-  //   if (channel)
-  //     channel.bind("new-message", (data: any) => {
-  //       addMessage(data.chat.id, data.message.content, data.message.senderId);
-  //     });
-  // }, [channel]);
+  useEffect(() => {
+    if (socket)
+      socket.on("new-message", (data: any) => {
+        addMessage(data.chatId, data.message, data.senderId);
+      });
+  }, [socket]);
 
   if (isLoading) {
     return (

@@ -10,8 +10,7 @@ const hostname = "localhost";
 const port = 3000;
 const app = next({ dev, hostname, port });
 const handler = app.getRequestHandler();
-
-const secret = process.env.NEXTAUTH_SECRET;
+const secret = process.env.NEXTAUTH_SECRET||'';
 app.prepare().then(() => {
   const httpServer = createServer(handler);
 
@@ -37,7 +36,7 @@ app.prepare().then(() => {
       socket.data.user = decodedToken;
       next();
     } catch (error) {
-      next(new Error("Authentication error: " + error.message));
+      next(new Error("Authentication error: " + error));
     }
   });
 
@@ -45,13 +44,12 @@ app.prepare().then(() => {
     console.log(`User connected: ${socket.id}`);
 
     socket.on("joinChannel", ({ channel }) => {
-      socket.join(channel);
+      socket.join(`channel-${channel}`);
       console.log(`User ${socket.id} joined channel ${channel}`);
     });
 
-    socket.on("messageToUser", ({ userId, message }) => {
-      io.to(userId).emit("message", { message, sender: socket.id });
-      console.log(`Message sent to user ${userId}: ${message}`);
+    socket.on("new-message", (data) => {
+      socket.to(`channel-${data.channel}`).emit("new-message", data.data);
     });
 
     socket.on("disconnect", () => {
