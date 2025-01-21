@@ -9,7 +9,6 @@ import { useSearchParams } from "next/navigation";
 import { useChats } from "@/hooks/useChats";
 import { useSession } from "next-auth/react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { usePusher } from "@/providers/PusherContextProvider";
 import { useInView } from "react-intersection-observer";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
@@ -20,9 +19,9 @@ export default function page() {
   const { getChatDataById, addMessage } = useChats();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
-  const { channel } = usePusher();
+  // const { channel } = usePusher();
   const { updateUserStatus, userIds } = useCheckOnlineStore();
-  const { presenceChannel, subscriptionSucceeded } = usePusher();
+  // const { presenceChannel, subscriptionSucceeded } = usePusher();
   const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
@@ -48,26 +47,26 @@ export default function page() {
     threshold: 0.5,
   });
 
-  useEffect(() => {
-    if (receiverId && presenceChannel && subscriptionSucceeded) {
-      updateUserStatus(
-        receiverId.toString(),
-        presenceChannel.members.get(receiverId.toString()) ? true : false
-      );
-    }
-  }, [receiverId, presenceChannel, subscriptionSucceeded]);
+  // useEffect(() => {
+  //   if (receiverId && presenceChannel && subscriptionSucceeded) {
+  //     updateUserStatus(
+  //       receiverId.toString(),
+  //       presenceChannel.members.get(receiverId.toString()) ? true : false
+  //     );
+  //   }
+  // }, [receiverId, presenceChannel, subscriptionSucceeded]);
 
   useEffect(() => {
     const chatId = searchParams.get("chatId");
     setChatId(chatId);
   }, [searchParams]);
 
-  useEffect(() => {
-    if (channel)
-      channel.bind("new-message", (data: any) => {
-        addMessage(data.chat.id, data.message.content, data.message.senderId);
-      });
-  }, [channel]);
+  // useEffect(() => {
+  //   if (channel)
+  //     channel.bind("new-message", (data: any) => {
+  //       addMessage(data.chat.id, data.message.content, data.message.senderId);
+  //     });
+  // }, [channel]);
 
   if (isLoading) {
     return (

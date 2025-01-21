@@ -7,7 +7,7 @@ import { MdCallEnd, MdCall } from "react-icons/md";
 import { IoMdMicOff, IoMdMic } from "react-icons/io";
 import { FaVideo } from "react-icons/fa";
 import { useCallStore } from "@/store/useCallStore";
-import { usePusher } from "@/providers/PusherContextProvider";
+// import { usePusher } from "@/providers/SocketContextProvider";
 import { endCall } from "@/actions/call";
 
 export default function Call() {
@@ -19,26 +19,32 @@ export default function Call() {
     user,
     setUser,
   } = useCallStore();
-  const { channel } = usePusher();
-  useEffect(() => {
-    if (channel) {
-      channel.bind("new-call", (data: any) => {
-        setIsIncomingCall(true);
-        setUser(data.caller);
-      });
-      channel.bind("end-call", (data: any) => {
-        setIsIncomingCall(false);
-        setIsIncomingVideoCall(false);
-        setUser(undefined);
-      });
-    }
-  }, [channel]);
-  const handleEndCall = () => {
-    endCall(user?.id)
-    setIsIncomingCall(false);
-    setIsIncomingVideoCall(false);
-    setUser(undefined);
-  };
+  // const { channel } = usePusher();
+  // useEffect(() => {
+  //   if (channel) {
+  //     channel.bind("new-call", (data: any) => {
+  //       console.log('incoming call');
+
+  //       setIsIncomingCall(true);
+  //       setUser(data.caller);
+  //     });
+  //     channel.bind("end-call", (data: any) => {
+  //       console.log('call ended');
+        
+  //       setIsIncomingCall(false);
+  //       setIsIncomingVideoCall(false);
+  //       setUser(undefined);
+  //     });
+  //   }
+  // }, [channel]);
+  // const handleEndCall = async () => {
+  //   if (user) {
+  //     await endCall(user?.id);
+  //     setIsIncomingCall(false);
+  //     setIsIncomingVideoCall(false);
+  //     setUser(undefined);
+  //   }
+  // };
   return (
     <>
       {(isIncomingCall || isIncomingVideoCall) && (
@@ -82,7 +88,7 @@ export default function Call() {
                   icon={MdCall}
                 />
                 <CallButton
-                  onClick={handleEndCall}
+                  onClick={()=>{}}
                   className="bg-red-500"
                   icon={MdCallEnd}
                 />
