@@ -24,7 +24,7 @@ export const useChats = () => {
     });
   };
 
-  const getChatDataById = (chatId: number, pageSize: number = 5) => {
+  const getChatDataById = (chatId: number, pageSize: number = 10) => {
     return useInfiniteQuery({
       queryKey: ["chat", chatId],
       queryFn: async ({ pageParam = 0 }) => {

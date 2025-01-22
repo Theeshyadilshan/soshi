@@ -9,6 +9,7 @@ import { FaVideo } from "react-icons/fa";
 import { useCallStore } from "@/store/useCallStore";
 // import { usePusher } from "@/providers/SocketContextProvider";
 import { endCall } from "@/actions/call";
+import { useSocketIO } from "@/providers/SocketContextProvider";
 
 export default function Call() {
   const {
@@ -19,6 +20,7 @@ export default function Call() {
     user,
     setUser,
   } = useCallStore();
+  const { socket } = useSocketIO();
   // const { channel } = usePusher();
   // useEffect(() => {
   //   if (channel) {
@@ -30,21 +32,21 @@ export default function Call() {
   //     });
   //     channel.bind("end-call", (data: any) => {
   //       console.log('call ended');
-        
+
   //       setIsIncomingCall(false);
   //       setIsIncomingVideoCall(false);
   //       setUser(undefined);
   //     });
   //   }
   // }, [channel]);
-  // const handleEndCall = async () => {
-  //   if (user) {
-  //     await endCall(user?.id);
-  //     setIsIncomingCall(false);
-  //     setIsIncomingVideoCall(false);
-  //     setUser(undefined);
-  //   }
-  // };
+  const handleEndCall = async () => {
+    if (user) {
+      socket?.emit("end-call", { channel: user.id });
+      setIsIncomingCall(false);
+      setIsIncomingVideoCall(false);
+      setUser(undefined);
+    }
+  };
   return (
     <>
       {(isIncomingCall || isIncomingVideoCall) && (
@@ -88,7 +90,7 @@ export default function Call() {
                   icon={MdCall}
                 />
                 <CallButton
-                  onClick={()=>{}}
+                  onClick={handleEndCall}
                   className="bg-red-500"
                   icon={MdCallEnd}
                 />

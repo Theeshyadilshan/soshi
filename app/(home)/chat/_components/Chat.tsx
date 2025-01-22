@@ -75,7 +75,7 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
             previousDate = formattedDate;
 
             return (
-              <div key={msg.id}>
+              <div key={index}>
                 <div
                   className="flex"
                   style={{

@@ -57,6 +57,21 @@ export default function page() {
   //     );
   //   }
   // }, [receiverId, presenceChannel, subscriptionSucceeded]);
+  useEffect(() => {
+    const fetchUserStatus = async () => {
+      try {
+        const response = await fetch(`/api/user-status?userId=${receiverId}`);
+        if (!response.ok) {
+          throw new Error(`Error: ${response.statusText}`);
+        }
+        const data = await response.json();
+        updateUserStatus(data.userId, data.online);
+      } catch (error) {
+        console.error("Failed to fetch user status:", error);
+      }
+    };
+    if (receiverId) fetchUserStatus();
+  }, [receiverId]);
 
   useEffect(() => {
     const chatId = searchParams.get("chatId");
@@ -81,7 +96,7 @@ export default function page() {
     if (receiver) {
       setIsIncomingCall(true);
       setUser(receiver);
-      startCall("call", receiver.id, caller);
+      socket?.emit('call',{channel:receiverId,caller})
     }
   };
   if (!chatId) {

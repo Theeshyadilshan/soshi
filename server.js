@@ -3,24 +3,77 @@ import next from "next";
 import { Server } from "socket.io";
 import { decode } from "next-auth/jwt";
 import dotenv from "dotenv";
+import { parse } from "url"
 
 dotenv.config();
+
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "localhost";
 const port = 3000;
 const app = next({ dev, hostname, port });
 const handler = app.getRequestHandler();
-const secret = process.env.NEXTAUTH_SECRET||'';
+const secret = process.env.NEXTAUTH_SECRET || "";
+
+export const onlineUsers = new Map();
+
+const authenticateRequest = async (req) => {
+  try {
+    const cookies = req.headers.cookie || "";
+    const sessionToken = cookies.split("next-auth.session-token=")[1];
+
+
+    if (!sessionToken) {
+      return { error: "Authentication error: Token not found", status: 401 };
+    }
+
+    const decodedToken = await decode({ token: sessionToken, secret });
+
+    if (!decodedToken) {
+      return { error: "Authentication error: Invalid token", status: 401 };
+    }
+
+    return { user: decodedToken, status: 200 };
+  } catch (error) {
+    return { error: "Authentication error: " + error.message, status: 401 };
+  }
+};
+
 app.prepare().then(() => {
-  const httpServer = createServer(handler);
+  const httpServer = createServer(async (req, res) => {
+    if (req.method === "GET" && req.url.startsWith("/api/user-status")) {
+      const { query } = parse(req.url, true);
+      const userId = query.userId;
+
+      const authResult = await authenticateRequest(req);
+
+      if (authResult.status !== 200) {
+        res.writeHead(authResult.status, {
+          "Content-Type": "application/json",
+        });
+        return res.end(JSON.stringify({ error: authResult.error }));
+      }
+
+      if (!userId) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ error: "User ID is required" }));
+      }
+
+      const isOnline = onlineUsers.has(userId);
+
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ userId, online: isOnline }));
+    }
+
+    handler(req, res);
+  });
 
   const io = new Server(httpServer);
 
   io.use(async (socket, next) => {
     try {
-      const cookies = socket.request.headers.cookie
+      const cookies = socket.request.headers.cookie;
 
-      const sessionToken = cookies.split('next-auth.session-token=')[1];
+      const sessionToken = cookies.split("next-auth.session-token=")[1];
 
       if (!sessionToken) {
         return next(
@@ -43,6 +96,11 @@ app.prepare().then(() => {
   io.on("connection", (socket) => {
     console.log(`User connected: ${socket.id}`);
 
+    const userId = socket.data.user.user.id;
+
+    onlineUsers.set(userId, socket.id);
+    socket.broadcast.emit("user-online", { userId });
+
     socket.on("joinChannel", ({ channel }) => {
       socket.join(`channel-${channel}`);
       console.log(`User ${socket.id} joined channel ${channel}`);
@@ -51,8 +109,16 @@ app.prepare().then(() => {
     socket.on("new-message", (data) => {
       socket.to(`channel-${data.channel}`).emit("new-message", data.data);
     });
+    socket.on("call", (data) => {
+      socket.to(`channel-${data.channel}`).emit("call", data.caller);
+    });
+    socket.on("end-call", (data) => {
+      socket.to(`channel-${data.channel}`).emit("end-call");
+    });
 
     socket.on("disconnect", () => {
+      onlineUsers.delete(userId);
+      socket.broadcast.emit("user-offline", { userId });
       console.log(`User disconnected: ${socket.id}`);
     });
   });

@@ -2,6 +2,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { useSession } from "next-auth/react";
+import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
+import { useCallStore } from "@/store/useCallStore";
 
 interface SocketIOContextType {
   socket: Socket | null;
@@ -18,6 +20,8 @@ export const SocketIOProvider = ({
 }) => {
   const { data: session } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
+  const { updateUserStatus, userIds } = useCheckOnlineStore();
+  const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
 
   useEffect(() => {
     if (!session?.user) return;
@@ -36,6 +40,25 @@ export const SocketIOProvider = ({
 
     socketInstance.on("disconnect", () => {
       console.log("Socket disconnected");
+    });
+    socketInstance.on("disconnect", () => {
+      console.log("Socket disconnected");
+    });
+    socketInstance.on("user-online", (data) => {
+      updateUserStatus(data.userId, true);
+    });
+    socketInstance.on("user-offline", (data) => {
+      updateUserStatus(data.userId, false);
+    });
+    socketInstance.on("call", (data) => {
+      setIsIncomingCall(true);
+      console.log(data);
+      setUser(data);
+    });
+    socketInstance.on("end-call", () => {
+      setIsIncomingCall(false);
+      setIsIncomingVideoCall(false);
+      setUser(undefined);
     });
 
     setSocket(socketInstance);
