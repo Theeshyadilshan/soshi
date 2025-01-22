@@ -7,8 +7,6 @@ import { MdCallEnd, MdCall } from "react-icons/md";
 import { IoMdMicOff, IoMdMic } from "react-icons/io";
 import { FaVideo } from "react-icons/fa";
 import { useCallStore } from "@/store/useCallStore";
-// import { usePusher } from "@/providers/SocketContextProvider";
-import { endCall } from "@/actions/call";
 import { useSocketIO } from "@/providers/SocketContextProvider";
 
 export default function Call() {
@@ -17,34 +15,58 @@ export default function Call() {
     isIncomingVideoCall,
     setIsIncomingCall,
     setIsIncomingVideoCall,
+    setIsAnswered,
+    setIAmCalling,
+    isCallAnswered,
+    iAmCalling,
     user,
     setUser,
   } = useCallStore();
   const { socket } = useSocketIO();
-  // const { channel } = usePusher();
-  // useEffect(() => {
-  //   if (channel) {
-  //     channel.bind("new-call", (data: any) => {
-  //       console.log('incoming call');
-
-  //       setIsIncomingCall(true);
-  //       setUser(data.caller);
-  //     });
-  //     channel.bind("end-call", (data: any) => {
-  //       console.log('call ended');
-
-  //       setIsIncomingCall(false);
-  //       setIsIncomingVideoCall(false);
-  //       setUser(undefined);
-  //     });
-  //   }
-  // }, [channel]);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [timer, setTimer] = useState<string>("00:00");
   const handleEndCall = async () => {
     if (user) {
       socket?.emit("end-call", { channel: user.id });
       setIsIncomingCall(false);
       setIsIncomingVideoCall(false);
       setUser(undefined);
+      setIsAnswered(false);
+      setIAmCalling(false);
+    }
+  };
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
+    if (isCallAnswered) {
+      interval = setInterval(() => {
+        setTimeLeft((prevTime) => {
+          const newTime = prevTime + 1;
+          const minutes = Math.floor(newTime / 60);
+          const seconds = newTime % 60;
+          setTimer(
+            `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+              2,
+              "0"
+            )}`
+          );
+          return newTime;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      clearInterval(interval);
+      setTimeLeft(0);
+      setTimer("00:00");
+    };
+  }, [isCallAnswered]);
+
+  const handleAnswerCall = () => {
+    if (user) {
+      socket?.emit("answer-call", { channel: user.id });
+      setIsAnswered(true);
     }
   };
   return (
@@ -61,7 +83,10 @@ export default function Call() {
                   src={user?.image ?? Profile}
                 />
                 <h3 className="text-base mt-1">{user?.name}</h3>
-                <h4 className="text-sm">Ringing</h4>
+
+                <h4 className="text-sm">
+                  {isCallAnswered ? timer : "Ringing"}
+                </h4>
               </div>
               <div className="flex gap-4 items-center mt-4">
                 <CallButton
@@ -82,13 +107,13 @@ export default function Call() {
                   }}
                   icon={IoMdMic}
                 />
-                <CallButton
-                  onClick={function (): void {
-                    throw new Error("Function not implemented.");
-                  }}
-                  className="bg-green-500"
-                  icon={MdCall}
-                />
+                {!iAmCalling && (
+                  <CallButton
+                    onClick={handleAnswerCall}
+                    className="bg-green-500"
+                    icon={MdCall}
+                  />
+                )}
                 <CallButton
                   onClick={handleEndCall}
                   className="bg-red-500"

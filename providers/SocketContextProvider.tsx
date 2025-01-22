@@ -21,7 +21,7 @@ export const SocketIOProvider = ({
   const { data: session } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
   const { updateUserStatus, userIds } = useCheckOnlineStore();
-  const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
+  const { setIsIncomingCall, setIsIncomingVideoCall, setUser,setIsAnswered,setIAmCalling } = useCallStore();
 
   useEffect(() => {
     if (!session?.user) return;
@@ -59,6 +59,11 @@ export const SocketIOProvider = ({
       setIsIncomingCall(false);
       setIsIncomingVideoCall(false);
       setUser(undefined);
+      setIsAnswered(false)
+      setIAmCalling(false)
+    });
+    socketInstance.on("answer-call", () => {
+      setIsAnswered(true)
     });
 
     setSocket(socketInstance);

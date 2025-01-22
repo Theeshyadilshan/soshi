@@ -115,6 +115,9 @@ app.prepare().then(() => {
     socket.on("end-call", (data) => {
       socket.to(`channel-${data.channel}`).emit("end-call");
     });
+    socket.on("answer-call", (data) => {
+      socket.to(`channel-${data.channel}`).emit("answer-call");
+    });
 
     socket.on("disconnect", () => {
       onlineUsers.delete(userId);

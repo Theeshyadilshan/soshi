@@ -24,7 +24,8 @@ export default function page() {
   const { socket } = useSocketIO();
   const { updateUserStatus, userIds } = useCheckOnlineStore();
   // const { presenceChannel, subscriptionSucceeded } = usePusher();
-  const { setIsIncomingCall, setIsIncomingVideoCall, setUser } = useCallStore();
+  const { setIsIncomingCall, setIsIncomingVideoCall, setUser, setIAmCalling } =
+    useCallStore();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     getChatDataById(chatId ? parseInt(chatId) : 0);
@@ -95,8 +96,9 @@ export default function page() {
   const handleStartCall = () => {
     if (receiver) {
       setIsIncomingCall(true);
+      setIAmCalling(true);
       setUser(receiver);
-      socket?.emit('call',{channel:receiverId,caller})
+      socket?.emit("call", { channel: receiverId, caller });
     }
   };
   if (!chatId) {
