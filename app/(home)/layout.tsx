@@ -2,8 +2,8 @@ import NavBar from "@/components/NavBar";
 import SideBar from "@/components/SideBar";
 import React from "react";
 import LayoutResponsive from "./LayoutResponsive";
-import Call from "@/components/Call";
 import { SocketIOProvider } from "@/providers/SocketContextProvider";
+import CallWrapper from "@/components/CallWrapper";
 
 export default function ({
   children,
@@ -18,7 +18,7 @@ export default function ({
           <SideBar />
           <LayoutResponsive>{children}</LayoutResponsive>
         </div>
-        <Call />
+        <CallWrapper />
       </SocketIOProvider>
     </div>
   );

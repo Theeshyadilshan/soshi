@@ -4,6 +4,7 @@ import { Server } from "socket.io";
 import { decode } from "next-auth/jwt";
 import dotenv from "dotenv";
 import { parse } from "url"
+import { PeerServer } from "peer";
 
 dotenv.config();
 
@@ -15,6 +16,12 @@ const handler = app.getRequestHandler();
 const secret = process.env.NEXTAUTH_SECRET || "";
 
 export const onlineUsers = new Map();
+
+
+PeerServer({
+  port: 9000,
+  path: "/myapp",
+});
 
 const authenticateRequest = async (req) => {
   try {

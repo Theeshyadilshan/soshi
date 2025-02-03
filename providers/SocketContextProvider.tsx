@@ -4,9 +4,11 @@ import { io, Socket } from "socket.io-client";
 import { useSession } from "next-auth/react";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
+import Peer, { PeerJSOption } from "peerjs";
 
 interface SocketIOContextType {
   socket: Socket | null;
+  peer: Peer | null;
 }
 
 const SocketIOContext = createContext<SocketIOContextType | undefined>(
@@ -21,7 +23,16 @@ export const SocketIOProvider = ({
   const { data: session } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
   const { updateUserStatus, userIds } = useCheckOnlineStore();
-  const { setIsIncomingCall, setIsIncomingVideoCall, setUser,setIsAnswered,setIAmCalling } = useCallStore();
+  const {
+    setIsIncomingCall,
+    setIsIncomingVideoCall,
+    setCall,
+    incomingCall,
+    setUser,
+    setIsAnswered,
+    setIAmCalling,
+  } = useCallStore();
+  const [peer, setPeer] = useState<Peer | null>(null);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -32,6 +43,7 @@ export const SocketIOProvider = ({
         "Content-Type": "application/json",
       },
     });
+
     socketInstance.on("connect", () => {
       const userId = session.user.id;
       socketInstance.emit("joinChannel", { channel: userId });
@@ -50,23 +62,42 @@ export const SocketIOProvider = ({
     socketInstance.on("user-offline", (data) => {
       updateUserStatus(data.userId, false);
     });
-    socketInstance.on("call", (data) => {
-      setIsIncomingCall(true);
-      console.log(data);
-      setUser(data);
-    });
+    // socketInstance.on("call", (data) => {
+    //   setIsIncomingCall(true);
+    //   console.log(data);
+    //   setUser(data);
+    // });
     socketInstance.on("end-call", () => {
-      setIsIncomingCall(false);
-      setIsIncomingVideoCall(false);
+      setCall(null, null);
+      setIAmCalling(true);
       setUser(undefined);
-      setIsAnswered(false)
-      setIAmCalling(false)
+      setIsIncomingCall(null);
+      setIsAnswered(false);
+      incomingCall?.close()
     });
     socketInstance.on("answer-call", () => {
-      setIsAnswered(true)
+      setIsAnswered(true);
     });
 
     setSocket(socketInstance);
+
+    // peer
+
+    const peerInstance = new Peer(session.user.id, {
+      host: "localhost",
+      port: 9000,
+      path: "/myapp",
+    });
+
+    peerInstance?.on("open", (id: string) => {
+      console.log("My Peer ID:", id);
+    });
+    peerInstance?.on("call", (call) => {
+      console.log("Incoming call from:", call.peer);
+      setIsIncomingCall(call);
+      setUser(call.metadata.user);
+    });
+    setPeer(peerInstance);
 
     return () => {
       socketInstance.disconnect();
@@ -77,6 +108,7 @@ export const SocketIOProvider = ({
     <SocketIOContext.Provider
       value={{
         socket,
+        peer,
       }}
     >
       {children}
