@@ -69,11 +69,11 @@ export const SocketIOProvider = ({
     // });
     socketInstance.on("end-call", () => {
       setCall(null, null);
-      setIAmCalling(true);
+      setIAmCalling(false);
       setUser(undefined);
       setIsIncomingCall(null);
       setIsAnswered(false);
-      incomingCall?.close()
+      incomingCall?.close();
     });
     socketInstance.on("answer-call", () => {
       setIsAnswered(true);
@@ -82,12 +82,13 @@ export const SocketIOProvider = ({
     setSocket(socketInstance);
 
     // peer
-
-    const peerInstance = new Peer(session.user.id, {
-      host: "localhost",
-      port: 9000,
-      path: "/myapp",
-    });
+    const peerInstance =
+      peer ??
+      new Peer(session.user.id, {
+        host: window.location.hostname,
+        port: 9000,
+        path: "/myapp",
+      });
 
     peerInstance?.on("open", (id: string) => {
       console.log("My Peer ID:", id);

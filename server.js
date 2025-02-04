@@ -1,33 +1,40 @@
-import { createServer } from "node:http";
+import { createServer } from "node:https"; // Use HTTPS
+import fs from "fs";
 import next from "next";
 import { Server } from "socket.io";
 import { decode } from "next-auth/jwt";
 import dotenv from "dotenv";
-import { parse } from "url"
+import { parse } from "url";
 import { PeerServer } from "peer";
 
 dotenv.config();
 
 const dev = process.env.NODE_ENV !== "production";
-const hostname = "localhost";
+const hostname = "0.0.0.0";
 const port = 3000;
 const app = next({ dev, hostname, port });
 const handler = app.getRequestHandler();
 const secret = process.env.NEXTAUTH_SECRET || "";
 
+// Load SSL certificate
+const options = {
+  key: fs.readFileSync("key.pem"),
+  cert: fs.readFileSync("cert.pem"),
+};
+
 export const onlineUsers = new Map();
 
-
+// PeerJS Server (Use HTTPS)
 PeerServer({
   port: 9000,
   path: "/myapp",
+  ssl: options, // Enable HTTPS
 });
 
 const authenticateRequest = async (req) => {
   try {
     const cookies = req.headers.cookie || "";
     const sessionToken = cookies.split("next-auth.session-token=")[1];
-
 
     if (!sessionToken) {
       return { error: "Authentication error: Token not found", status: 401 };
@@ -46,7 +53,7 @@ const authenticateRequest = async (req) => {
 };
 
 app.prepare().then(() => {
-  const httpServer = createServer(async (req, res) => {
+  const httpServer = createServer(options, async (req, res) => {
     if (req.method === "GET" && req.url.startsWith("/api/user-status")) {
       const { query } = parse(req.url, true);
       const userId = query.userId;
@@ -74,19 +81,25 @@ app.prepare().then(() => {
     handler(req, res);
   });
 
-  const io = new Server(httpServer);
+  const io = new Server(httpServer, {
+    cors: {
+      origin: "*",
+      methods: ["GET", "POST"],
+    },
+  });
 
   io.use(async (socket, next) => {
     try {
       const cookies = socket.request.headers.cookie;
 
-      const sessionToken = cookies.split("next-auth.session-token=")[1];
+      const sessionToken = cookies?.split("next-auth.session-token=")[1];
 
       if (!sessionToken) {
         return next(
           new Error("Authentication error: Token not found or invalid")
         );
       }
+
       const decodedToken = await decode({ token: sessionToken, secret });
 
       if (!decodedToken) {
@@ -103,34 +116,39 @@ app.prepare().then(() => {
   io.on("connection", (socket) => {
     console.log(`User connected: ${socket.id}`);
 
-    const userId = socket.data.user.user.id;
+    const userId = socket.data.user?.user?.id;
 
-    onlineUsers.set(userId, socket.id);
-    socket.broadcast.emit("user-online", { userId });
+    if (userId) {
+      onlineUsers.set(userId, socket.id);
+      socket.broadcast.emit("user-online", { userId });
 
-    socket.on("joinChannel", ({ channel }) => {
-      socket.join(`channel-${channel}`);
-      console.log(`User ${socket.id} joined channel ${channel}`);
-    });
+      socket.on("joinChannel", ({ channel }) => {
+        socket.join(`channel-${channel}`);
+        console.log(`User ${socket.id} joined channel ${channel}`);
+      });
 
-    socket.on("new-message", (data) => {
-      socket.to(`channel-${data.channel}`).emit("new-message", data.data);
-    });
-    socket.on("call", (data) => {
-      socket.to(`channel-${data.channel}`).emit("call", data.caller);
-    });
-    socket.on("end-call", (data) => {
-      socket.to(`channel-${data.channel}`).emit("end-call");
-    });
-    socket.on("answer-call", (data) => {
-      socket.to(`channel-${data.channel}`).emit("answer-call");
-    });
+      socket.on("new-message", (data) => {
+        socket.to(`channel-${data.channel}`).emit("new-message", data.data);
+      });
 
-    socket.on("disconnect", () => {
-      onlineUsers.delete(userId);
-      socket.broadcast.emit("user-offline", { userId });
-      console.log(`User disconnected: ${socket.id}`);
-    });
+      socket.on("call", (data) => {
+        socket.to(`channel-${data.channel}`).emit("call", data.caller);
+      });
+
+      socket.on("end-call", (data) => {
+        socket.to(`channel-${data.channel}`).emit("end-call");
+      });
+
+      socket.on("answer-call", (data) => {
+        socket.to(`channel-${data.channel}`).emit("answer-call");
+      });
+
+      socket.on("disconnect", () => {
+        onlineUsers.delete(userId);
+        socket.broadcast.emit("user-offline", { userId });
+        console.log(`User disconnected: ${socket.id}`);
+      });
+    }
   });
 
   httpServer
@@ -139,6 +157,6 @@ app.prepare().then(() => {
       process.exit(1);
     })
     .listen(port, () => {
-      console.log(`> Ready on http://${hostname}:${port}`);
+      console.log(`> Ready on https://${hostname}:${port}`);
     });
 });

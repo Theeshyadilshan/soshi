@@ -12,13 +12,14 @@ import { useSession } from "next-auth/react";
 import { CallOption, MediaConnection } from "peerjs";
 
 export default function Call() {
-  const localAudio = useRef<HTMLAudioElement>(null);
-  const remoteAudio = useRef<HTMLAudioElement>(null);
   const [userStream, setUserStream] = useState<MediaStream | null>(null);
   const [activeCall, setActiveCall] = useState<MediaConnection | null>(null);
 
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const localAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const { peer } = useSocketIO();
   const { data } = useSession();
@@ -51,22 +52,43 @@ export default function Call() {
 
   const callPeer = () => {
     if (userStream && peer && callType.user && user) {
-      const callOptions: CallOption = { metadata: { user: callType.user } };
+      const callOptions: CallOption = {
+        metadata: { user: callType.user, type: callType.type },
+      };
       const call = peer.call(user.id.toString(), userStream, callOptions);
+
+      if (!call) {
+        console.log(peer);
+
+        console.log(call);
+        console.error("Peer call failed: call is undefined.d");
+        return;
+      }
       call.on("stream", (stream: MediaStream) => {
-        if (remoteAudioRef.current) {
+        if (remoteAudioRef.current && callType.type == "audio") {
           remoteAudioRef.current.srcObject = stream;
+        }
+        if (remoteVideoRef.current && callType.type == "video") {
+          remoteVideoRef.current.srcObject = stream;
         }
       });
       setActiveCall(call);
     }
   };
+
   const answerCall = () => {
+    console.log(incomingCall!.metadata.type, userStream);
     if (incomingCall && userStream) {
+      console.log(incomingCall.metadata.type);
       incomingCall.answer(userStream);
       incomingCall.on("stream", (stream: MediaStream) => {
-        if (remoteAudioRef.current) {
+        if (remoteAudioRef.current && incomingCall.metadata.type === "audio") {
+          console.log("answered");
+
           remoteAudioRef.current.srcObject = stream;
+        }
+        if (remoteVideoRef.current && incomingCall.metadata.type === "video") {
+          remoteVideoRef.current.srcObject = stream;
         }
       });
       socket?.emit("answer-call", { channel: user?.id });
@@ -79,6 +101,7 @@ export default function Call() {
     if (activeCall) {
       activeCall.close();
     }
+
     socket?.emit("end-call", { channel: user?.id });
     setActiveCall(null);
     setCall(null, null);
@@ -86,7 +109,6 @@ export default function Call() {
     setUser(undefined);
     setIsIncomingCall(null);
     setIsAnswered(false);
-
   };
 
   useEffect(() => {
@@ -116,13 +138,25 @@ export default function Call() {
   }, [isCallAnswered]);
 
   useEffect(() => {
-    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-      setUserStream(stream);
-      if (localAudioRef.current) {
-        localAudioRef.current.srcObject = stream;
-      }
-    });
-  }, []);
+    if (callType.type === "audio" || incomingCall?.metadata.type === "audio") {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+        setUserStream(stream);
+        if (localAudioRef.current) {
+          localAudioRef.current.srcObject = stream;
+        }
+      });
+    }
+
+    if (callType.type === "video" || incomingCall?.metadata.type === "video")
+      navigator.mediaDevices
+        .getUserMedia({ video: true, audio: true })
+        .then((stream) => {
+          setUserStream(stream);
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = stream;
+          }
+        });
+  }, [incomingCall]);
 
   useEffect(() => {
     if (userStream) {
@@ -130,25 +164,47 @@ export default function Call() {
     }
   }, [userStream]);
 
+  useEffect(() => {
+    return () => {
+      if (userStream) {
+        userStream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
   return (
     <>
       <div className="h-[100vh] p-10 fixed top-0 bg-white z-10 w-full">
         <div className="border border-black h-full">
+          <div className="flex justify-end">
+            <video
+              ref={localVideoRef}
+              autoPlay
+              muted
+              className="md:m-3 w-[250px] max-md:w-[80px] absolute rounded-md"
+            ></video>
+          </div>
           <div className="flex flex-col justify-center items-center h-full">
             <div className="flex flex-col justify-center items-center">
-              <Image
-                width={185}
-                height={185}
-                alt="profile-pic"
-                src={user?.image ?? Profile}
-              />
+              {isCallAnswered &&
+              (incomingCall?.metadata.type === "video" ||
+                callType.type === "video") ? (
+                <video
+                  ref={remoteVideoRef}
+                  autoPlay
+                  className="md:m-3 w-[625px] max-md:w-[450px] max-md:h-[300px] h-[500px]"
+                ></video>
+              ) : (
+                <Image
+                  width={185}
+                  height={185}
+                  alt="profile-pic"
+                  src={user?.image ?? Profile}
+                />
+              )}
               <h3 className="text-base mt-1">{user?.name}</h3>
-
-              <h4 className="text-sm">{isCallAnswered ? timer : "Ringing"}</h4>
             </div>
-            <div>
-              <audio ref={localAudio} autoPlay muted />
-              <audio ref={remoteAudio} autoPlay />
+            <div className="flex flex-col justify-center items-center">
+              <h4 className="text-sm">{isCallAnswered ? timer : "Ringing"}</h4>
             </div>
             <div className="flex gap-4 items-center mt-4">
               <CallButton

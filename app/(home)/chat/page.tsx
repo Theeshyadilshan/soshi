@@ -98,9 +98,16 @@ export default function page() {
       </div>
     );
   }
-  const handleStartCall = () => {
+  const handleStartAudioCall = () => {
     if (receiver && caller) {
       setCall(caller, "audio");
+      setIAmCalling(true);
+      setUser(receiver);
+    }
+  };
+  const handleStartVideoCall = () => {
+    if (receiver && caller) {
+      setCall(caller, "video");
       setIAmCalling(true);
       setUser(receiver);
     }
@@ -155,12 +162,15 @@ export default function page() {
           </div>
         </div>
         <div className="flex gap-2 items-center">
-          <div className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary">
+          <div
+            className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary"
+            onClick={handleStartVideoCall}
+          >
             <MdVideoCall size={20} />
           </div>
           <div
             className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary"
-            onClick={handleStartCall}
+            onClick={handleStartAudioCall}
           >
             <MdOutlineCall size={20} />
           </div>
