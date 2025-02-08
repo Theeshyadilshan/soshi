@@ -31,6 +31,7 @@ export const SocketIOProvider = ({
     setUser,
     setIsAnswered,
     setIAmCalling,
+    stopAllStreams
   } = useCallStore();
   const [peer, setPeer] = useState<Peer | null>(null);
 
@@ -62,12 +63,8 @@ export const SocketIOProvider = ({
     socketInstance.on("user-offline", (data) => {
       updateUserStatus(data.userId, false);
     });
-    // socketInstance.on("call", (data) => {
-    //   setIsIncomingCall(true);
-    //   console.log(data);
-    //   setUser(data);
-    // });
     socketInstance.on("end-call", () => {
+      stopAllStreams();
       setCall(null, null);
       setIAmCalling(false);
       setUser(undefined);

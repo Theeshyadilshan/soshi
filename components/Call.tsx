@@ -23,6 +23,7 @@ export default function Call() {
 
   const { peer } = useSocketIO();
   const { data } = useSession();
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
   const {
     setIsIncomingCall,
     setIsIncomingVideoCall,
@@ -35,20 +36,22 @@ export default function Call() {
     user,
     callType,
     setUser,
+    addStream,
+    stopAllStreams,
   } = useCallStore();
   const { socket } = useSocketIO();
   const [timeLeft, setTimeLeft] = useState(0);
   const [timer, setTimer] = useState<string>("00:00");
-  // const handleEndCall = async () => {
-  //   if (user) {
-  //     socket?.emit("end-call", { channel: user.id });
-  //     setIsIncomingCall(false);
-  //     setIsIncomingVideoCall(false);
-  //     setUser(undefined);
-  //     setIsAnswered(false);
-  //     setIAmCalling(false);
-  //   }
-  // };
+
+  const toggleMute = () => {
+    if (userStream) {
+      const audioTracks = userStream.getAudioTracks();
+      audioTracks.forEach((track) => {
+        track.enabled = !track.enabled;
+      });
+      setIsAudioMuted(audioTracks[0].enabled ? false : true);
+    }
+  };
 
   const callPeer = () => {
     if (userStream && peer && callType.user && user) {
@@ -98,14 +101,16 @@ export default function Call() {
   };
 
   const endCall = () => {
+    stopAllStreams();
     if (activeCall) {
       activeCall.close();
     }
 
     socket?.emit("end-call", { channel: user?.id });
+
     setActiveCall(null);
     setCall(null, null);
-    setIAmCalling(true);
+    setIAmCalling(false);
     setUser(undefined);
     setIsIncomingCall(null);
     setIsAnswered(false);
@@ -140,7 +145,9 @@ export default function Call() {
   useEffect(() => {
     if (callType.type === "audio" || incomingCall?.metadata.type === "audio") {
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+        console.log("stream audio", stream);
         setUserStream(stream);
+        addStream(stream);
         if (localAudioRef.current) {
           localAudioRef.current.srcObject = stream;
         }
@@ -152,6 +159,8 @@ export default function Call() {
         .getUserMedia({ video: true, audio: true })
         .then((stream) => {
           setUserStream(stream);
+          console.log("stream video", stream);
+          addStream(stream);
           if (localVideoRef.current) {
             localVideoRef.current.srcObject = stream;
           }
@@ -164,13 +173,6 @@ export default function Call() {
     }
   }, [userStream]);
 
-  useEffect(() => {
-    return () => {
-      if (userStream) {
-        userStream.getTracks().forEach((track) => track.stop());
-      }
-    };
-  }, []);
   return (
     <>
       <div className="h-[100vh] p-10 fixed top-0 bg-white z-10 w-full">
@@ -207,25 +209,13 @@ export default function Call() {
               <h4 className="text-sm">{isCallAnswered ? timer : "Ringing"}</h4>
             </div>
             <div className="flex gap-4 items-center mt-4">
-              <CallButton
-                onClick={function (): void {
-                  throw new Error("Function not implemented.");
-                }}
-                icon={IoMdMicOff}
-              />
-              <CallButton
-                onClick={function (): void {
-                  throw new Error("Function not implemented.");
-                }}
-                icon={FaVideo}
-              />
-              <CallButton
-                onClick={function (): void {
-                  throw new Error("Function not implemented.");
-                }}
-                icon={IoMdMic}
-              />
-              {!iAmCalling && (
+              {isCallAnswered && isAudioMuted && (
+                <CallButton onClick={toggleMute} icon={IoMdMicOff} />
+              )}
+              {isCallAnswered && !isAudioMuted && (
+                <CallButton onClick={toggleMute} icon={IoMdMic} />
+              )}
+              {!iAmCalling && !isCallAnswered && (
                 <CallButton
                   onClick={answerCall}
                   className="bg-green-500"

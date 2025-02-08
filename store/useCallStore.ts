@@ -23,16 +23,20 @@ interface CallStore {
   gettingVideoCall: boolean; // True while receiving a video call signal
   callDuration: number; // Stores the duration of the ongoing call in seconds
   iAmCalling: boolean;
-  setIsIncomingCall: (value: MediaConnection|null) => void;
+  setIsIncomingCall: (value: MediaConnection | null) => void;
   setIsIncomingVideoCall: (value: boolean) => void;
   setIsAnswered: (value: boolean) => void;
   setIAmCalling: (value: boolean) => void;
   setUser: (value: User | undefined) => void;
+  addStream: (stream: MediaStream) => void;
+  allStreams: MediaStream[];
+  stopAllStreams: () => void;
 }
 
 export const useCallStore = create<CallStore>((set) => ({
   user: undefined,
   callType: { user: null, type: null },
+  allStreams: [],
   incomingCall: null,
   isIncomingVideoCall: false,
   isCallAnswered: false,
@@ -52,4 +56,20 @@ export const useCallStore = create<CallStore>((set) => ({
     set({ user: value });
   },
   setCall: (user, type) => set({ callType: { user, type } }),
+  addStream: (stream) => {
+    set((state) => {
+      return { allStreams: [...state.allStreams, stream] };
+    });
+  },
+  stopAllStreams: () => {
+    set((state) => {
+      state.allStreams.forEach((stream) => {
+        const tracks = stream.getTracks();
+        tracks.forEach((track) => {
+          track.stop();
+        });
+      });
+      return { allStreams: [] };
+    });
+  },
 }));
