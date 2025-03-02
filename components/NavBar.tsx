@@ -4,7 +4,6 @@ import Logo from "@/public/assets/logo.png";
 import { TextAlignLeftIcon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import NotificationIcon from "./NotificationIcon";
 import ShortIcon from "./ShortIcon";
-import VideoIcon from "./VideoIcon";
 import ProfileIcon from "./ProfileIcon";
 import {
   SheetTrigger,
@@ -21,6 +20,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import Link from "next/link";
 import UploadIcon from "./UploadIcon";
 import SearchIcon from "./SearchIcon";
+import VideoUploadDialog from "./VideoUploadDialog";
+import VideoIcon from "./VideoIcon";
 
 export default async function NavBar() {
   const session = await getServerSession(authOptions);
@@ -78,10 +79,12 @@ export default async function NavBar() {
           </div>
         ) : (
           <div className="flex md:gap-9 gap-3">
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
               <div className="max-md:hidden flex items-center gap-2">
                 <ShortIcon />
-                <VideoIcon />
+                <VideoUploadDialog>
+                  <VideoIcon />
+                </VideoUploadDialog>
               </div>
               <div className="md:hidden flex items-center gap-2">
                 <SearchIcon />

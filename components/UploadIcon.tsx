@@ -1,39 +1,54 @@
+"use client";
+import { useState } from "react";
+import { motion } from "framer-motion";
 import {
   UploadIcon as UploadRadixIcon,
   ArchiveIcon,
   VideoIcon,
 } from "@radix-ui/react-icons";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+import VideoUploadDialog from "./VideoUploadDialog";
 
 export default function UploadIcon() {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  const toggleDropdown = () => {
+    setIsDropdownOpen(!isDropdownOpen);
+  };
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger>
-        <div className="max-md:size-[40px] size-[50px] bg-secondary flex items-center justify-center rounded-lg cursor-pointer">
-          <UploadRadixIcon className="size-5" />
-        </div>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="flex items-center gap-2">
-          <div className="p-1 rounded-sm bg-[#A9DEF9]">
-            <ArchiveIcon />
+    <div>
+      <div
+        className="max-md:size-[32px] size-[50px] bg-secondary flex items-center justify-center rounded-lg cursor-pointer"
+        onClick={toggleDropdown}
+      >
+        <UploadRadixIcon className="size-5" />
+      </div>
+
+      {isDropdownOpen && (
+        <motion.div
+        className="absolute mt-2 bg-white border border-gray-300 rounded-md shadow-lg"
+        initial={{ opacity: 0, y: -10 }} 
+        animate={{ opacity: 1, y: 0 }}  
+        exit={{ opacity: 0, y: 10 }}  
+        transition={{ duration: 0.3 }}
+      >
+          <div className="flex items-center gap-2 p-2 cursor-pointer">
+            <div className="p-1 rounded-sm bg-[#A9DEF9]">
+              <ArchiveIcon />
+            </div>
+            <h5 className="text-sm">Short</h5>
           </div>
-          Short
-        </DropdownMenuItem>
-        <DropdownMenuItem className="flex items-center gap-2">
-          <div className="p-1 rounded-sm bg-[#A9DEF9]">
-            <VideoIcon />
-          </div>
-          Video
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+
+          <VideoUploadDialog>
+            <div className="flex items-center gap-2 p-2 cursor-pointer">
+              <div className="p-1 rounded-sm bg-[#A9DEF9]">
+                <VideoIcon />
+              </div>
+              <h5 className="text-sm">Video</h5>
+            </div>
+          </VideoUploadDialog>
+        </motion.div>
+      )}
+    </div>
   );
 }

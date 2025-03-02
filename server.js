@@ -12,7 +12,7 @@ dotenv.config();
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
 const port = 3000;
-const app = next({ dev, hostname, port });
+const app = next({ dev, hostname, port,experimental: { turbo: true } });
 const handler = app.getRequestHandler();
 const secret = process.env.NEXTAUTH_SECRET || "";
 
