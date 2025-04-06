@@ -59,7 +59,7 @@ const CommentsSection = ({
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
         >
-          <div className="mt-3 bg-[#3B5D8F2B]  rounded-lg py-3 ">
+          <div className="mt-3 bg-[#3B5D8F2B]  rounded-lg py-3 mx-2">
             <div className="px-3">
               <h4 className="text-slate-700 text-sm">Comments</h4>
               <div className="h-[1px] bg-slate-600 mb-3 mt-1"></div>

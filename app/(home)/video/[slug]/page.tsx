@@ -3,6 +3,7 @@ import React from "react";
 import VideoCard from "../../_components/VideoCard";
 import CommentsSection from "./_components/CommentSection";
 import VideoDetails from "./_components/VideoDetails";
+import VideoDescription from "./_components/VideoDescription";
 
 export default function VideoPage() {
   return (
@@ -15,6 +16,7 @@ export default function VideoPage() {
           alt="video-temp"
         />
         <VideoDetails />
+        <VideoDescription/>
         <CommentsSection isCommentOpen={true} postId={4} />
       </div>
       <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">
