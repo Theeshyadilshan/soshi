@@ -1,10 +1,11 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import React from 'react'
 
-export default function VideoCard() {
+export default function VideoCard({id}:{id:number}) {
   return (
-    <div className='mx-auto w-full'>
-      <Image src='/assets/video.png' width={336} height={200} alt='video' className='rounded-xl cursor-pointer w-full'/>
+    <Link className='mx-auto w-full' href={`/video/${id}`}>
+      <Image src='/assets/video.png' width={336} height={200} alt='video' className='rounded-xl cursor-pointer w-full mx-auto'/>
       <div className='flex gap-2 mt-1'>
         <Image src='/assets/profile.png' className='w-[45px] h-[49px] object-scale-down cursor-pointer' width={45} height={49} alt='profile'/>
         <div>
@@ -16,6 +17,6 @@ export default function VideoCard() {
             </h6>
         </div>
       </div>
-    </div>
+    </Link>
   )
 }

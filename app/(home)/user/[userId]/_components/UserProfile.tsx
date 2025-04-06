@@ -77,7 +77,7 @@ export default function UserProfile() {
                         follower.followerId === Number(currentUser?.id)
                     )
                       ? "Unfollow"
-                      : "follow"}
+                      : "Follow"}
                   </PrimaryButton>
                 )}
                 <button onClick={sendMsg}>
