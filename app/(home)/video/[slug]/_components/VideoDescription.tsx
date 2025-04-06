@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useSidebarStore } from "@/store/useSideBarStore";
 
 export default function VideoDescription() {
   const [isExpanded, setIsExpanded] = useState(false);
+  const {isOpen}=useSidebarStore()
 
   const toggleExpanded = () => setIsExpanded(!isExpanded);
 
@@ -35,8 +37,7 @@ export default function VideoDescription() {
   return (
     <div className="mx-2">
       <div className="w-full bg-[#3B5D8F2B] rounded-lg p-2 my-3">
-        {/* Container for text with gradient fade when collapsed */}
-        <div className="relative max-w-[900px]">
+        <div className={`relative  ${isOpen?'max-w-[900px]':'max-w-[1000px]'}`}>
           <motion.div
             variants={textVariants}
             initial="collapsed"
@@ -59,13 +60,11 @@ export default function VideoDescription() {
               totam iure, voluptatibus neque, eaque id optio magnam ratione.
             </h1>
           </motion.div>
-          {/* Gradient overlay when collapsed */}
           {!isExpanded && (
             <div className="absolute bottom-0 left-0 right-0 h-8 pointer-events-none" />
           )}
         </div>
 
-        {/* Button container with proper spacing */}
         <div className="mt-2">
           <motion.button
             variants={buttonVariants}

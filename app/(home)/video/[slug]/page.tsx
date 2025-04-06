@@ -14,6 +14,7 @@ export default function VideoPage() {
           width={990}
           height={521}
           alt="video-temp"
+          className="mx-auto"
         />
         <VideoDetails />
         <VideoDescription/>
