@@ -12,7 +12,7 @@ dotenv.config();
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
 const port = 3000;
-const app = next({ dev, hostname, port,experimental: { turbo: true } });
+const app = next({ dev, hostname, port, experimental: { turbo: true } });
 const handler = app.getRequestHandler();
 const secret = process.env.NEXTAUTH_SECRET || "";
 
@@ -90,9 +90,14 @@ app.prepare().then(() => {
 
   io.use(async (socket, next) => {
     try {
-      const cookies = socket.request.headers.cookie;
+      const token = socket.handshake.auth.token;
 
-      const sessionToken = cookies?.split("next-auth.session-token=")[1];
+      let sessionToken = token;
+
+      if (!sessionToken) {
+        const cookies = socket.request.headers.cookie;
+        sessionToken = cookies?.split("next-auth.session-token=")[1];
+      }
 
       if (!sessionToken) {
         return next(
@@ -129,6 +134,11 @@ app.prepare().then(() => {
 
       socket.on("new-message", (data) => {
         socket.to(`channel-${data.channel}`).emit("new-message", data.data);
+      });
+      socket.on("video-process", (data) => {
+        console.log(data);
+        
+        socket.to(`channel-${data.channel}`).emit("video-process", data);
       });
 
       socket.on("call", (data) => {

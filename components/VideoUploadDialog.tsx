@@ -1,92 +1,276 @@
 "use client";
-import { IoCloudUploadOutline } from "react-icons/io5";
+import { IoIosCloseCircle } from "react-icons/io";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
-import VideoIcon from "./VideoIcon";
 import { Input } from "./ui/input";
 import { AnimatedError } from "./AnimatedError";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "./ui/button";
 import { UploadCloudIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useVideoUploadStore } from "@/store/useVideoStore";
+import { useSocketIO } from "@/providers/SocketContextProvider";
 
 const videoSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().refine(
+    (value) => {
+      const cleanContent = value.trim();
+      return cleanContent !== "" && cleanContent !== "<p><br></p>";
+    },
+    {
+      message: "Description is required",
+    }
+  ),
 });
 
 type VideoFormData = z.infer<typeof videoSchema>;
 
-export default function VideoUploadDialog({children}:{children:React.ReactNode}) {
+export default function VideoUploadDialog({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const {
-    register,
+    control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<VideoFormData>({
     resolver: zodResolver(videoSchema),
   });
 
-  const onSubmit = (data: VideoFormData) => {
-    console.log("Form Data:", data);
+  const {} = useVideoUploadStore();
+  const {
+    videoFile,
+    videoUrl,
+    thumbnailFile,
+    thumbnailUrl,
+    processingLoading,
+    uploadStatus,
+    setVideoFile,
+    setThumbnailFile,
+    clearVideo,
+    clearThumbnail,
+    upload,
+    getProcessingVideoDetails,
+    resetVideoProcessing,
+    videoDataLoading,
+    videoTitle,
+    setVideoTitle,
+  } = useVideoUploadStore();
+  const [open, setOpen] = useState(false);
+
+  const { socket } = useSocketIO();
+
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
+
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    setVideoFile(file);
+    if (videoInputRef.current) {
+      videoInputRef.current.value = "";
+    }
   };
 
+  const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    setThumbnailFile(file);
+    if (thumbnailInputRef.current) {
+      thumbnailInputRef.current.value = "";
+    }
+  };
+
+  const onSubmit = async (data: VideoFormData) => {
+    const formData = new FormData();
+    formData.append("title", data.title);
+    formData.append("description", data.description);
+    if (videoFile) {
+      formData.append("file", videoFile);
+    }
+    if (thumbnailFile) {
+      formData.append("thumbnail", thumbnailFile);
+    }
+    setVideoTitle(data.title);
+    await upload(formData);
+  };
+
+  useEffect(() => {
+    if (socket)
+      socket.on("video-process", (data: any) => {
+        resetVideoProcessing();
+        reset();
+      });
+  }, [socket]);
+
+  useEffect(() => {
+    getProcessingVideoDetails();
+  }, []);
+
+  let content;
+
+  if (videoDataLoading) {
+    content = <span>loading</span>;
+  } else if (processingLoading) {
+    content = (
+      <div>
+        <h2 className="text-lg font-bold my-2 ml-1">{videoTitle}</h2>
+        <div className="relative">
+          <div>
+            <img
+              src={thumbnailUrl!}
+              alt="Thumbnail preview"
+              className="w-full h-[230px] object-cover rounded-lg"
+            />
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 rounded-lg">
+            <span className="text-white text-lg font-semibold">
+              Processing...
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  } else {
+    content = (
+      <div>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex flex-col gap-2 my-3"
+        >
+          <div>
+            <Input placeholder="Title" {...control.register("title")} />
+            <AnimatedError isVisible={!!errors.title}>
+              {errors.title?.message}
+            </AnimatedError>
+          </div>
+
+          <div>
+            <Controller
+              name="description"
+              control={control}
+              render={({ field }) => (
+                <ReactQuill
+                  theme="snow"
+                  className="h-24 inline-block w-full"
+                  placeholder="Description"
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+            <AnimatedError isVisible={!!errors.description}>
+              {errors.description?.message}
+            </AnimatedError>
+          </div>
+
+          <div className="mx-5 mt-3">
+            {videoFile && videoUrl ? (
+              <div className="mt-3 relative">
+                <IoIosCloseCircle
+                  className="absolute -top-3 -right-3 text-red-500 cursor-pointer bg-white rounded-full"
+                  size={25}
+                  onClick={clearVideo}
+                />
+                <video width="100%" controls key={videoUrl}>
+                  <source src={videoUrl} type={videoFile.type} />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+            ) : (
+              <label
+                id="video"
+                className="cursor-pointer border border-dashed border-slate-400 rounded-lg bg-slate-300 flex items-center mb-2 justify-center w-full h-[230px]"
+              >
+                <UploadCloudIcon className="mr-2" />
+                <h5 className="text-[10px]">Upload Video</h5>
+                <input
+                  id="video"
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={handleVideoChange}
+                  ref={videoInputRef}
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="mx-5 mt-3">
+            {thumbnailFile && thumbnailUrl ? (
+              <div className="mt-3 relative">
+                <IoIosCloseCircle
+                  className="absolute -top-3 -right-3 text-red-500 cursor-pointer bg-white rounded-full"
+                  size={25}
+                  onClick={clearThumbnail}
+                />
+                <img
+                  src={thumbnailUrl}
+                  alt="Thumbnail preview"
+                  className="w-full h-[230px] object-cover rounded-lg"
+                />
+              </div>
+            ) : (
+              <label
+                id="thumbnail"
+                className="cursor-pointer border border-dashed border-slate-400 rounded-lg bg-slate-300 flex items-center mb-2 justify-center w-full h-[230px]"
+              >
+                <UploadCloudIcon className="mr-2" />
+                <h5 className="text-[10px]">Upload Thumbnail</h5>
+                <input
+                  id="thumbnail"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleThumbnailChange}
+                  ref={thumbnailInputRef}
+                />
+              </label>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            className="mt-4 p-2 bg-black hover:bg-black/70 text-white"
+            disabled={processingLoading}
+          >
+            {processingLoading ? "Uploading..." : "Upload"}
+          </Button>
+
+          {uploadStatus && (
+            <p className="mt-2 text-center text-red-500">{uploadStatus}</p>
+          )}
+        </form>
+      </div>
+    );
+  }
+
   return (
-    <Dialog>
-      <DialogTrigger>
-        {children}
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger>{children}</DialogTrigger>
+      <DialogContent
+        aria-labelledby="dialog-title"
+        aria-describedby="dialog-description"
+        className="max-h-[90vh] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle className="text-[24px] font-bold">
             Upload Video
           </DialogTitle>
+          <DialogDescription />
           <div className="bg-black h-[1px] w-full" />
-          <div>
-            <form
-              onSubmit={handleSubmit(onSubmit)}
-              className="flex flex-col gap-2 my-3"
-            >
-              <div>
-                <Input placeholder="Name" {...register("name")} />
-                <AnimatedError isVisible={!!errors.name}>
-                  {errors.name?.message}
-                </AnimatedError>
-              </div>
-              <div>
-                <Input placeholder="Description" {...register("description")} />
-                <AnimatedError isVisible={!!errors.description}>
-                  {errors.description?.message}
-                </AnimatedError>
-              </div>
-              <div className="mx-5 mt-3">
-                <label
-                  id="thumbnail"
-                  className="cursor-pointer border border-dashed border-slate-400 rounded-lg bg-slate-300 flex items-center justify-center w-full h-[230px]"
-                >
-                  <UploadCloudIcon className="mr-2" />
-                  <h5 className="text-[10px]">Upload Thumbnail</h5>
-                  <input
-                    id="thumbnail"
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              <Button
-                type="submit"
-                className="mt-4 p-2 bg-black hover:bg-black/70 text-white"
-              >
-                Upload
-              </Button>
-            </form>
-          </div>
+          {content}
         </DialogHeader>
       </DialogContent>
     </Dialog>
