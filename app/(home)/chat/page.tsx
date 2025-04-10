@@ -14,6 +14,7 @@ import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
 import { startCall } from "@/actions/call";
 import { useSocketIO } from "@/providers/SocketContextProvider";
+import { PROFILE_IMG } from "@/lib/utils";
 
 export default function page() {
   const [chatId, setChatId] = useState<string | null>();
@@ -138,7 +139,7 @@ export default function page() {
       <div className="flex justify-between items-center border-b-[1px] border-[#2C3E5066] px-[2svh] h-[9svh]">
         <div className="flex gap-2">
           <Image
-            src={"/assets/profile.png"}
+            src={PROFILE_IMG}
             alt="profile"
             width={50}
             height={50}

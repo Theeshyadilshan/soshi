@@ -1,26 +1,40 @@
 "use client";
 import DisLikeIcon from "@/components/DisLikeIcon";
 import LikeIcon from "@/components/LikeIcon";
-import PrimaryButton from "@/components/PrimaryButton";
+import { formatDateFromNow } from "@/lib/utils";
 import Image from "next/image";
 import React from "react";
 
-export default function VideoDetails() {
+interface VideoDetailsProps {
+  title: string;
+  userName: string;
+  views: number;
+  createdAt: Date;
+  profileImage: string;
+}
+
+export default function VideoDetails({
+  title,
+  userName,
+  views,
+  createdAt,
+  profileImage,
+}: VideoDetailsProps) {
   return (
     <div className="flex justify-between items-center mx-3">
       <div className="flex gap-2 mt-5">
         <Image
-          src={"/assets/profile.png"}
+          src={profileImage}
           width={50}
           height={50}
           alt="profile"
           className="h-fit"
         />
         <div>
-          <h2>How to make ui Design </h2>
-          <h4 className="text-[10px] text-slate-500">Chamindu</h4>
+          <h2>{title}</h2>
+          <h4 className="text-[10px] text-slate-500">{userName}</h4>
           <h4 className="text-[10px] text-slate-500">
-            294k views . 2 Months ago
+            {views} views . {formatDateFromNow(createdAt)}
           </h4>
         </div>
       </div>

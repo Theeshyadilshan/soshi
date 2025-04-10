@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AnimatedError } from "@/components/AnimatedError";
+import { PROFILE_IMG } from "@/lib/utils";
 interface PostCardProps {
   postId: number;
   name: string;
@@ -90,7 +91,7 @@ export default function PostCard({
       <div className="flex flex-col  items-start max-md:px-2 max-md:pt-2">
         <div className="flex gap-5 w-full">
           <Image
-            src={profileImage || "/assets/profile.png"}
+            src={profileImage || PROFILE_IMG}
             alt="profile"
             width={50}
             height={45}

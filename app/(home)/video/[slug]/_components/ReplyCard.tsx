@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDateFromNow } from "@/lib/utils";
+import { formatDateFromNow, PROFILE_IMG } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import React from "react";
@@ -35,7 +35,7 @@ export default function ReplyCard({
       <div className="flex justify-between items-start">
         <div className="flex gap-2">
           <Image
-            src={image ?? "/assets/profile.png"}
+            src={image ?? PROFILE_IMG}
             width={50}
             height={50}
             alt="profile"
@@ -47,7 +47,7 @@ export default function ReplyCard({
           </div>
         </div>
         <div className="flex flex-col items-end">
-          {user?.id === repliedUserId || user?.isAdmin}
+          {Number(user?.id) === repliedUserId || user?.isAdmin}
           <DropdownMenu>
             <DropdownMenuTrigger>
               <ThreeDotsIcon />

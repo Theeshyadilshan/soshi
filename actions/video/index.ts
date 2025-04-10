@@ -19,19 +19,19 @@ interface UploadResult {
 }
 const createVideoId = async (libraryId: string, fileName: string) => {
   try {
-    // const createResponse = await axios.post<BunnyCreateResponse>(
-    //   `https://video.bunnycdn.com/library/${libraryId}/videos`,
-    //   { title: fileName || "Untitled Video" },
-    //   {
-    //     headers: {
-    //       AccessKey: process.env.BUNNY_API_KEY,
-    //       "Content-Type": "application/json",
-    //     },
-    //   }
-    // );
+    const createResponse = await axios.post<BunnyCreateResponse>(
+      `https://video.bunnycdn.com/library/${libraryId}/videos`,
+      { title: fileName || "Untitled Video" },
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY,
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
-    // const videoId = createResponse.data.guid;
-    const videoId = `${Math.random()}`;
+    const videoId = createResponse.data.guid;
+    // const videoId = `${Math.random()}`;
     return videoId;
   } catch (error) {
     console.error("Error creating video ID:", error);
@@ -54,30 +54,30 @@ export async function uploadBunnyVideo(
   const fileBuffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    // await axios.put(
-    //   `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
-    //   fileBuffer,
-    //   {
-    //     headers: {
-    //       AccessKey: process.env.BUNNY_API_KEY,
-    //       "Content-Type": "application/octet-stream",
-    //     },
-    //   }
-    // );
-    
-   await setTimeout(20000)
+    await axios.put(
+      `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
+      fileBuffer,
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY,
+          "Content-Type": "application/octet-stream",
+        },
+      }
+    );
+
+    // await setTimeout(20000);
 
     await prisma.video.update({
       where: { videoId },
       data: { isUploading: false },
     });
 
-    const socket=await connectSocketWithSession()
+    const socket = await connectSocketWithSession();
 
     socket.emit("video-process", {
       success: true,
       videoId,
-      channel:userId,
+      channel: userId,
     });
 
     return { success: true, message: "Video uploaded successfully" };
@@ -102,7 +102,7 @@ export async function uploadVideo(formData: FormData) {
   try {
     const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
     const videoId = await createVideoId(libraryId, title);
-    const thumbnailUrl = 'await uploadFile(thumbnail!)';
+    const thumbnailUrl = await uploadFile(thumbnail!);
 
     const video = await prisma.video.create({
       data: {
@@ -116,7 +116,7 @@ export async function uploadVideo(formData: FormData) {
       },
     });
     uploadBunnyVideo(formData, libraryId, videoId, Number(session?.user.id));
-    
+
     return { success: true, message: "Video uploaded successfully", video };
   } catch (error) {
     return { success: false, error: formatError(error) };
@@ -151,5 +151,63 @@ export async function getProcessingVideo() {
           ? error.message
           : "Failed to fetch processing video",
     };
+  }
+}
+export async function updateViews(videoId: string) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  try {
+    await prisma.video.update({
+      where: { videoId, userId: Number(session.user.id) },
+      data: {
+        views: {
+          increment: 1,
+        },
+      },
+    });
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Failed to update views" };
+  }
+}
+export async function getVideos() {
+  try {
+    const videos = await prisma.video.findMany({
+      include: {
+        user: {
+          select: {
+            name: true,
+            image: true,
+          },
+        },
+      },
+    });
+
+    return { success: true, videos };
+  } catch (error) {
+    return { success: false, error: "Failed to fetch videos" };
+  }
+}
+export async function getVideoById(videoId: string) {
+  try {
+    const video = await prisma.video.findFirst({
+      where: { videoId },
+      include: {
+        user: {
+          select: {
+            name: true,
+            image: true,
+          },
+        },
+      },
+    });
+
+    return { success: true, video };
+  } catch (error) {
+    return { success: false, error: "Failed to fetch videos" };
   }
 }

@@ -10,6 +10,7 @@ import { BiMessageRounded } from "react-icons/bi";
 import React from "react";
 import { createChatIfNotExists } from "@/actions/chat";
 import { useRouter } from "next/navigation";
+import { PROFILE_IMG } from "@/lib/utils";
 
 export default function UserProfile() {
   const params = useParams();
@@ -41,7 +42,7 @@ export default function UserProfile() {
         ) : (
           <div className="flex gap-3 ">
             <Image
-              src={user?.image ?? "/assets/profile.png"}
+              src={user?.image ?? PROFILE_IMG}
               width={132}
               height={132}
               alt="profile"

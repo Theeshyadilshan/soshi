@@ -4,6 +4,8 @@ import { twMerge } from "tailwind-merge";
 import { z } from "zod";
 import { formatDistanceToNow } from "date-fns";
 
+export const PROFILE_IMG="/assets/profile.png"
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }

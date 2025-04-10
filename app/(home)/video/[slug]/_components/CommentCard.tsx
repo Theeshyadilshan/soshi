@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import usePostComments from "@/hooks/usePostComments";
-import { formatDateFromNow } from "@/lib/utils";
+import { formatDateFromNow, PROFILE_IMG } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
@@ -63,7 +63,7 @@ export default function CommentCard({
       <div className="flex justify-between items-start">
         <div className="flex gap-2">
           <Image
-            src={image ?? "/assets/profile.png"}
+            src={image ?? PROFILE_IMG}
             width={50}
             height={50}
             alt="profile"

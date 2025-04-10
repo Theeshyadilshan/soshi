@@ -1,5 +1,17 @@
 import { create } from "zustand";
-import { getProcessingVideo, uploadVideo } from "@/actions/video";
+import { getProcessingVideo, getVideos, uploadVideo } from "@/actions/video";
+import { Prisma } from "@prisma/client";
+
+type VideoWithUser = Prisma.VideoGetPayload<{
+  include: {
+    user: {
+      select: {
+        name: true;
+        image: true;
+      };
+    };
+  };
+}>;
 
 interface VideoUploadState {
   videoFile: File | null;
@@ -17,7 +29,9 @@ interface VideoUploadState {
   upload: (formData: FormData) => Promise<void>;
   getProcessingVideoDetails: () => Promise<void>;
   resetVideoProcessing: () => void;
-  setVideoTitle:(title:string)=>void;
+  setVideoTitle: (title: string) => void;
+  videos: VideoWithUser[];
+  fetchVideos: () => Promise<void>;
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
@@ -29,7 +43,15 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   processingLoading: false,
   videoDataLoading: false,
   uploadStatus: null,
-
+  videos: [],
+  fetchVideos: async () => {
+    set({ videoDataLoading: true });
+    const res = await getVideos();
+    if (res.success) {
+      set({ videos: res.videos });
+    }
+    set({ videoDataLoading: false });
+  },
   setVideoFile: (file) => {
     const { videoUrl } = get();
     if (videoUrl) {
@@ -114,7 +136,7 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
       videoTitle: null,
     });
   },
-  setVideoTitle:(title)=>{
-    set({videoTitle:title})
-  }
+  setVideoTitle: (title) => {
+    set({ videoTitle: title });
+  },
 }));

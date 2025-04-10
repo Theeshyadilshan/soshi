@@ -1,4 +1,5 @@
 "use client";
+import { PROFILE_IMG } from "@/lib/utils";
 import Image from "next/image";
 import React from "react";
 
@@ -23,7 +24,7 @@ export default function UserTile({
       onClick={handleClick}
     >
       <Image
-        src={"/assets/profile.png"}
+        src={PROFILE_IMG}
         alt="profile pic"
         width={50}
         height={50}
