@@ -44,7 +44,7 @@ export default function VideoDescription({ description }: { description: string 
             variants={textVariants}
             initial="collapsed"
             animate={isExpanded ? "expanded" : "collapsed"}
-            className="scrollbar-track-sky-300"
+            className=" scrollbar-thumb-primary scrollbar-track-slate-300 scrollbar-thin pr-1"
           >
             <h1 className="text-sm">
               <div
