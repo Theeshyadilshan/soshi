@@ -35,8 +35,9 @@ export default async function VideoPage({ params }: { params: Promise<{ videoId:
           profileImage={video.user.image ?? PROFILE_IMG}
           createdAt={video.createdAt}
           userName={video.user.name}
+          videoId={videoId}
         />
-        <VideoDescription description={video.description} />
+        <VideoDescription description={video.description}/>
         <CommentsSection isCommentOpen={true} postId={4} />
       </div>
       <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">

@@ -133,14 +133,34 @@ model Message {
 }
 
 model Video {
-  id          Int      @id @default(autoincrement())
-  videoId     String   @unique
+  id          Int            @id @default(autoincrement())
+  videoId     String         @unique
   title       String
   description String
   thumbnail   String
-  views       Int      @default(0)
-  isUploading Boolean  @default(true)
-  user        User     @relation(fields: [userId], references: [id])
+  views       Int            @default(0)
+  isUploading Boolean        @default(true)
+  user        User           @relation(fields: [userId], references: [id])
   userId      Int
-  createdAt   DateTime @default(now())
+  likes       VideoLike[]
+  disLikes    VideoDisLike[]
+  createdAt   DateTime       @default(now())
+}
+
+model VideoLike {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  videoId String
+  video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+
+  @@unique([videoId, userId])
+}
+
+model VideoDisLike {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  videoId String
+  video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+
+  @@unique([videoId, userId])
 }

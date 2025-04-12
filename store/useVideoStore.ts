@@ -1,5 +1,12 @@
 import { create } from "zustand";
-import { getProcessingVideo, getVideos, uploadVideo } from "@/actions/video";
+import {
+  getLikesAndDislikesVideoById,
+  getProcessingVideo,
+  getVideos,
+  toggleVideoDisLike,
+  toggleVideoLike,
+  uploadVideo,
+} from "@/actions/video";
 import { Prisma } from "@prisma/client";
 
 type VideoWithUser = Prisma.VideoGetPayload<{
@@ -12,6 +19,11 @@ type VideoWithUser = Prisma.VideoGetPayload<{
     };
   };
 }>;
+interface VideoLikeDislike {
+  id: number;
+  videoId: string;
+  userId: number;
+}
 
 interface VideoUploadState {
   videoFile: File | null;
@@ -32,6 +44,12 @@ interface VideoUploadState {
   setVideoTitle: (title: string) => void;
   videos: VideoWithUser[];
   fetchVideos: () => Promise<void>;
+  getVideoLikesAndDisLikes: (videoId: string) => Promise<void>;
+  videoLikes: VideoLikeDislike[];
+  videoDisLikes: VideoLikeDislike[];
+  videoLikeDislikesLoading: boolean;
+  toggleLike: (videoId: string, userId: number) => Promise<void>;
+  toggleDisLike: (videoId: string, userId: number) => Promise<void>;
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
@@ -43,7 +61,10 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   processingLoading: false,
   videoDataLoading: false,
   uploadStatus: null,
+  videoLikeDislikesLoading: false,
   videos: [],
+  videoLikes: [],
+  videoDisLikes: [],
   fetchVideos: async () => {
     set({ videoDataLoading: true });
     const res = await getVideos();
@@ -138,5 +159,82 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   },
   setVideoTitle: (title) => {
     set({ videoTitle: title });
+  },
+  getVideoLikesAndDisLikes: async (videoId) => {
+    set({ videoLikeDislikesLoading: true });
+    const res = await getLikesAndDislikesVideoById(videoId);
+    if (res.success) {
+      set({ videoLikes: res.data?.likes, videoDisLikes: res.data?.disLikes });
+    }
+    set({ videoLikeDislikesLoading: false });
+  },
+  toggleLike: async (videoId, userId) => {
+    const { videoLikes, videoDisLikes } = get();
+
+    const isLiked = videoLikes.some(
+      (like) => like.userId === userId && like.videoId === videoId
+    );
+    const isDisLiked = videoDisLikes.some(
+      (dis) => dis.userId === userId && dis.videoId === videoId
+    );
+
+    if (isLiked) {
+      set({
+        videoLikes: videoLikes.filter(
+          (like) => !(like.userId === userId && like.videoId === videoId)
+        ),
+      });
+    } else {
+      if (isDisLiked) {
+        set({
+          videoDisLikes: videoDisLikes.filter(
+            (dis) => !(dis.userId === userId && dis.videoId === videoId)
+          ),
+        });
+      }
+      set({ videoLikes: [...videoLikes, { id: Date.now(), videoId, userId }] });
+    }
+
+    const res = await toggleVideoLike(videoId);
+
+    if (!res.success) {
+      await get().getVideoLikesAndDisLikes(videoId);
+    }
+  },
+
+  toggleDisLike: async (videoId, userId) => {
+    const { videoLikes, videoDisLikes } = get();
+
+    const isDisLiked = videoDisLikes.some(
+      (dis) => dis.userId === userId && dis.videoId === videoId
+    );
+    const isLiked = videoLikes.some(
+      (like) => like.userId === userId && like.videoId === videoId
+    );
+
+    if (isDisLiked) {
+      set({
+        videoDisLikes: videoDisLikes.filter(
+          (dis) => !(dis.userId === userId && dis.videoId === videoId)
+        ),
+      });
+    } else {
+      if (isLiked) {
+        set({
+          videoLikes: videoLikes.filter(
+            (like) => !(like.userId === userId && like.videoId === videoId)
+          ),
+        });
+      }
+      set({
+        videoDisLikes: [...videoDisLikes, { id: Date.now(), videoId, userId }],
+      });
+    }
+
+    const res = await toggleVideoDisLike(videoId);
+
+    if (!res.success) {
+      await get().getVideoLikesAndDisLikes(videoId);
+    }
   },
 }));

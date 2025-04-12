@@ -2,8 +2,10 @@
 import DisLikeIcon from "@/components/DisLikeIcon";
 import LikeIcon from "@/components/LikeIcon";
 import { formatDateFromNow } from "@/lib/utils";
+import { useVideoUploadStore } from "@/store/useVideoStore";
+import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React from "react";
+import React, { useEffect } from "react";
 
 interface VideoDetailsProps {
   title: string;
@@ -11,6 +13,7 @@ interface VideoDetailsProps {
   views: number;
   createdAt: Date;
   profileImage: string;
+  videoId: string;
 }
 
 export default function VideoDetails({
@@ -19,7 +22,23 @@ export default function VideoDetails({
   views,
   createdAt,
   profileImage,
+  videoId,
 }: VideoDetailsProps) {
+  const {
+    getVideoLikesAndDisLikes,
+    videoLikes,
+    videoDisLikes,
+    videoLikeDislikesLoading,
+    toggleDisLike,
+    toggleLike,
+  } = useVideoUploadStore();
+  const { data } = useSession();
+  const userId = Number(data?.user.id);
+
+  useEffect(() => {
+    getVideoLikesAndDisLikes(videoId);
+  }, [videoId]);
+
   return (
     <div className="flex justify-between items-center mx-3">
       <div className="flex gap-2 mt-5">
@@ -38,20 +57,23 @@ export default function VideoDetails({
           </h4>
         </div>
       </div>
-      <div className="flex gap-2 mt-2">
-        <LikeIcon
-          value={0}
-          onClick={function (): void {
-            throw new Error("Function not implemented.");
-          }}
-        />
-        <DisLikeIcon
-          value={0}
-          onClick={function (): void {
-            throw new Error("Function not implemented.");
-          }}
-        />
-      </div>
+      {!videoLikeDislikesLoading ? (
+        <div className="flex gap-2 mt-2">
+          <LikeIcon
+            value={videoLikes.length}
+            onClick={() => toggleLike(videoId, userId)}
+          />
+          <DisLikeIcon
+            value={videoDisLikes.length}
+            onClick={() => toggleDisLike(videoId, userId)}
+          />
+        </div>
+      ) : (
+        <div className="flex gap-2 mt-2">
+          <div className="w-10 h-8 rounded-sm bg-gray-300 animate-pulse" />
+          <div className="w-10 h-8 rounded-sm bg-gray-300 animate-pulse" />
+        </div>
+      )}
     </div>
   );
 }

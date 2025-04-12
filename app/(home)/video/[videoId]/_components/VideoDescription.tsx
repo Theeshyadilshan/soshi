@@ -3,7 +3,11 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useSidebarStore } from "@/store/useSideBarStore";
 
-export default function VideoDescription({ description }: { description: string }) {
+export default function VideoDescription({
+  description,
+}: {
+  description: string;
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
   const { isOpen } = useSidebarStore();
 
@@ -13,33 +17,35 @@ export default function VideoDescription({ description }: { description: string 
     collapsed: {
       maxHeight: "75px",
       opacity: 0.7,
-      overflow:'hidden', 
+      overflow: "hidden",
       transition: {
         duration: 0.3,
-        ease: "easeInOut"
-      }
+        ease: "easeInOut",
+      },
     },
     expanded: {
-      maxHeight: "150px", 
+      maxHeight: "150px",
       opacity: 1,
-      overflow:'auto', 
+      overflow: "auto",
       transition: {
-        duration: 0.5, 
-        ease: "easeInOut"
-      }
-    }
+        duration: 0.5,
+        ease: "easeInOut",
+      },
+    },
   };
 
   const buttonVariants = {
     initial: { opacity: 0, y: 10 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.2 }
+    transition: { duration: 0.2 },
   };
 
   return (
     <div className="mx-2">
       <div className="w-full bg-[#3B5D8F2B] rounded-lg p-2 my-3">
-        <div className={`relative ${isOpen ? 'max-w-[900px]' : 'max-w-[1000px]'}`}>
+        <div
+          className={`relative ${isOpen ? "max-w-[900px]" : "max-w-[1000px]"}`}
+        >
           <motion.div
             variants={textVariants}
             initial="collapsed"

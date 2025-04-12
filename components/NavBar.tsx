@@ -54,7 +54,7 @@ export default async function NavBar() {
             alt="logo"
             width={142}
             height={34}
-            className="max-md:hidden"
+            className="max-md:hidden rounded-sm"
           />
         </div>
         <div className="max-md:hidden md:w-[250px] lg:w-[387px] bg-white flex items-center py-3 px-4 rounded-lg gap-2 border-b-[6px] border-r-[6px] border-t-2 border-l-2 border-black">

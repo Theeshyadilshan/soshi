@@ -153,27 +153,7 @@ export async function getProcessingVideo() {
     };
   }
 }
-export async function updateViews(videoId: string) {
-  const session = await getServerSession(authOptions);
 
-  if (!session?.user) {
-    return { success: false, error: "User not authenticated" };
-  }
-
-  try {
-    await prisma.video.update({
-      where: { videoId, userId: Number(session.user.id) },
-      data: {
-        views: {
-          increment: 1,
-        },
-      },
-    });
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: "Failed to update views" };
-  }
-}
 export async function getVideos() {
   try {
     const videos = await prisma.video.findMany({
@@ -213,7 +193,6 @@ export async function getVideoById(videoId: string) {
 }
 export async function addAViewVideoById(videoId: string) {
   try {
-    console.log("videoId:", videoId); 
     const video = await prisma.video.update({
       where: { videoId },
       data: {
@@ -227,4 +206,99 @@ export async function addAViewVideoById(videoId: string) {
     return { success: false, error: "Failed to increment video views" };
   }
 }
+export async function getLikesAndDislikesVideoById(videoId: string) {
+  try {
+    const likes = await prisma.videoLike.findMany({ where: { videoId } });
+    const disLikes = await prisma.videoDisLike.findMany({ where: { videoId } });
+    return { success: true, data: { likes, disLikes } };
+  } catch (error) {
+    return { success: false, error: "Failed to get likes and dislikes" };
+  }
+}
 
+export const toggleVideoLike = async (videoId: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    const existingLike = await prisma.videoLike.findUnique({
+      where: {
+        videoId_userId: { videoId, userId },
+      },
+    });
+
+    if (existingLike) {
+      await prisma.videoLike.delete({
+        where: {
+          id: existingLike.id,
+        },
+      });
+    } else {
+      await prisma.videoDisLike.deleteMany({
+        where: {
+          videoId,
+          userId,
+        },
+      });
+
+      await prisma.videoLike.create({
+        data: {
+          videoId,
+          userId,
+        },
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const toggleVideoDisLike = async (videoId: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    const existingDisLike = await prisma.videoDisLike.findUnique({
+      where: {
+        videoId_userId: { videoId, userId },
+      },
+    });
+
+    if (existingDisLike) {
+      await prisma.videoDisLike.delete({
+        where: {
+          id: existingDisLike.id,
+        },
+      });
+    } else {
+      await prisma.videoLike.deleteMany({
+        where: {
+          videoId,
+          userId,
+        },
+      });
+
+      await prisma.videoDisLike.create({
+        data: {
+          videoId,
+          userId,
+        },
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
