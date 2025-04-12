@@ -164,13 +164,13 @@ export default function page() {
         </div>
         <div className="flex gap-2 items-center">
           <div
-            className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary"
+            className="border-2 border-black rounded-md p-2 cursor-pointer bg-primary-hover-blue"
             onClick={handleStartVideoCall}
           >
             <MdVideoCall size={20} />
           </div>
           <div
-            className="border-2 border-black rounded-md p-2 cursor-pointer bg-secondary"
+            className="border-2 border-black rounded-md p-2 cursor-pointer bg-primary-hover-blue"
             onClick={handleStartAudioCall}
           >
             <MdOutlineCall size={20} />

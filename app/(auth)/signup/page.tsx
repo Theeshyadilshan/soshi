@@ -43,10 +43,10 @@ export default function Page() {
 
   return (
     <div>
-      <div className="flex min-h-screen max-md:bg-primary">
+      <div className="flex min-h-screen max-md:bg-primary-blue">
         <div
           style={{ flex: 1 }}
-          className="bg-primary flex flex-col items-center justify-center text-white max-md:hidden"
+          className="bg-primary-blue flex flex-col items-center justify-center text-white max-md:hidden"
         >
           <h2 className="font-bold text-[40px] mb-10">Welcome</h2>
           <Image src={SignUpImg} alt="signin" width={378} height={351} />

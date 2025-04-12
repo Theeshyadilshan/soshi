@@ -110,7 +110,7 @@ export default function CommentCard({
       </div>
       <div className="ml-14 mt-2">
         <button
-          className="text-sm text-primary cursor-pointer flex items-center"
+          className="text-sm text-primary-blue cursor-pointer flex items-center"
           onClick={() => setIsReplyOpen(!isReplyOpen)}
         >
           <h3>Replies</h3>

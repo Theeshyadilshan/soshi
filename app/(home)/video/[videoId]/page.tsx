@@ -5,21 +5,22 @@ import CommentsSection from "./_components/CommentSection";
 import VideoDetails from "./_components/VideoDetails";
 import VideoDescription from "./_components/VideoDescription";
 import VideoCardShimmer from "../../_components/VideoCardShimmer";
-import { getVideoById } from "@/actions/video";
+import { addAViewVideoById, getVideoById } from "@/actions/video";
 import { PROFILE_IMG } from "@/lib/utils";
+import VideoPlayer from "./_components/VideoPlayer";
 
-export default async function VideoPage({
-  params,
-}: {
-  params: { videoId: string };
-}) {
-  const { video } = await getVideoById(params.videoId);
+export default async function VideoPage({ params }: { params: Promise<{ videoId: string }> }) {
+  const { videoId } = await params;
+  
+  const { video } = await getVideoById(videoId);
+  await addAViewVideoById(videoId)
+
   if (!video) {
     return <h2 className="text-lg text-center font-bold">Video Not found</h2>;
   }
   return (
     <div className="xl:flex my-7">
-      <div className="xl:mx-7">
+      <div className="xl:mx-7 w-full">
         <Image
           src={video.thumbnail}
           width={990}
@@ -27,6 +28,7 @@ export default async function VideoPage({
           alt="video-temp"
           className="mx-auto"
         />
+          {/* <VideoPlayer videoId={videoId}/> */}
         <VideoDetails
           title={video.title}
           views={video.views}
@@ -34,7 +36,7 @@ export default async function VideoPage({
           createdAt={video.createdAt}
           userName={video.user.name}
         />
-        <VideoDescription description={video.description}/>
+        <VideoDescription description={video.description} />
         <CommentsSection isCommentOpen={true} postId={4} />
       </div>
       <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">

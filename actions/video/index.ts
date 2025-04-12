@@ -194,7 +194,7 @@ export async function getVideos() {
 }
 export async function getVideoById(videoId: string) {
   try {
-    const video = await prisma.video.findFirst({
+    const video = await prisma.video.findFirstOrThrow({
       where: { videoId },
       include: {
         user: {
@@ -211,3 +211,20 @@ export async function getVideoById(videoId: string) {
     return { success: false, error: "Failed to fetch videos" };
   }
 }
+export async function addAViewVideoById(videoId: string) {
+  try {
+    console.log("videoId:", videoId); 
+    const video = await prisma.video.update({
+      where: { videoId },
+      data: {
+        views: { increment: 1 },
+      },
+    });
+
+    return { success: true, video };
+  } catch (error) {
+    console.error("Failed to increment video views:", error);
+    return { success: false, error: "Failed to increment video views" };
+  }
+}
+
