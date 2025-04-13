@@ -20,6 +20,7 @@ import { UploadCloudIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import { useSocketIO } from "@/providers/SocketContextProvider";
+import { PiMagicWandFill } from "react-icons/pi";
 
 const videoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -70,6 +71,56 @@ export default function VideoUploadDialog({
     setVideoTitle,
   } = useVideoUploadStore();
   const [open, setOpen] = useState(false);
+
+  const [isGeneratingThumbnail, setIsGeneratingThumbnail] = useState(false);
+
+  const generateThumbnail = () => {
+    if (!videoFile) return;
+  
+    setIsGeneratingThumbnail(true);
+  
+    const video = document.createElement("video");
+    video.src = URL.createObjectURL(videoFile);
+    video.crossOrigin = "anonymous";
+    video.preload = "metadata";
+  
+    video.onloadedmetadata = () => {
+      // Make sure the video duration is more than 1 second
+      video.currentTime = Math.min(1, video.duration - 0.1);
+    };
+  
+    video.onseeked = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+  
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              const thumbnail = new File([blob], "thumbnail.png", {
+                type: "image/png",
+              });
+              setThumbnailFile(thumbnail);
+            }
+            setIsGeneratingThumbnail(false);
+          },
+          "image/png",
+          1.0
+        );
+      } else {
+        setIsGeneratingThumbnail(false);
+      }
+    };
+  
+    video.onerror = () => {
+      console.error("Error loading video");
+      setIsGeneratingThumbnail(false);
+    };
+  };
+  
 
   const { socket } = useSocketIO();
 
@@ -208,6 +259,16 @@ export default function VideoUploadDialog({
           </div>
 
           <div className="mx-5 mt-3">
+            <div className="flex justify-end">
+              {videoFile && (
+                <button onClick={generateThumbnail} disabled={isGeneratingThumbnail}>
+                  <PiMagicWandFill
+                    className={`border m-1 rounded-sm cursor-pointer ${isGeneratingThumbnail &&'animate-spin'}`}
+                    size={25}
+                  />
+                </button>
+              )}
+            </div>
             {thumbnailFile && thumbnailUrl ? (
               <div className="mt-3 relative">
                 <IoIosCloseCircle
