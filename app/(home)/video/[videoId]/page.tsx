@@ -8,10 +8,16 @@ import VideoCardShimmer from "../../_components/VideoCardShimmer";
 import { addAViewVideoById, getVideoById } from "@/actions/video";
 import { PROFILE_IMG } from "@/lib/utils";
 import VideoPlayer from "./_components/VideoPlayer";
+import { searchSimilarVideos } from "@/lib/ai";
 
 
 export default async function VideoPage({ params }: { params: Promise<{ videoId: string }> }) {
   const { videoId } = await params;
+  // generateAndStore('2','hello world 2')
+  const res=await searchSimilarVideos('hello world 2',2,1)
+  const res2=await searchSimilarVideos('hello world 2',2,2)
+  console.log('1',res,'2',res2);
+  
   
   const { video } = await getVideoById(videoId);
   await addAViewVideoById(videoId)

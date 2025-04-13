@@ -80,10 +80,61 @@ export async function generateAndStoreVideoEmbedding(
   return id;
 }
 
+// export async function searchSimilarVideos(
+//   queryText: string,
+//   limit: number = 2
+// ): Promise<VideoEmbedding[]> {
+//   const pool = await getPool();
+//   const embeddings = new OllamaEmbeddings({
+//     model: "nomic-embed-text",
+//     baseUrl: process.env.OLLAMA_BASE_URL,
+//   });
+
+//   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
+//   const query = `
+//     SELECT id, videoid, content, embedding <-> $1::vector AS distance
+//     FROM videoembeddings
+//     ORDER BY embedding <-> $1::vector
+//     LIMIT $2;
+//   `;
+//   const values = [`[${queryEmbedding.join(",")}]`, limit];
+//   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
+//   return res.rows;
+// }
+
+// export async function searchSimilarVideos(
+//     queryText: string,
+//     limit: number = 2,
+//     page: number = 1
+//   ): Promise<VideoEmbedding[]> {
+//     const pool = await getPool();
+//     const embeddings = new OllamaEmbeddings({
+//       model: "nomic-embed-text",
+//       baseUrl: process.env.OLLAMA_BASE_URL,
+//     });
+
+//     const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
+//     const offset = (page - 1) * limit;
+//     const query = `
+//       SELECT id, videoid, content, embedding <-> $1::vector AS distance
+//       FROM videoembeddings
+//       ORDER BY embedding <-> $1::vector
+//       LIMIT $2 OFFSET $3;
+//     `;
+//     const values = [`[${queryEmbedding.join(",")}]`, limit, offset];
+//     const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
+//     return res.rows;
+//   }
 export async function searchSimilarVideos(
   queryText: string,
-  limit: number = 2
-): Promise<VideoEmbedding[]> {
+  limit: number = 2,
+  page: number = 1
+): Promise<{
+  results: VideoEmbedding[];
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+}> {
   const pool = await getPool();
   const embeddings = new OllamaEmbeddings({
     model: "nomic-embed-text",
@@ -91,15 +142,28 @@ export async function searchSimilarVideos(
   });
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
+  const offset = (page - 1) * limit;
+
+  const countQuery = `SELECT COUNT(*) AS total FROM videoembeddings`;
+  const countRes: QueryResult<{ total: string }> = await pool.query(countQuery);
+  const totalItems = parseInt(countRes.rows[0].total, 10);
+  const totalPages = Math.ceil(totalItems / limit);
+
   const query = `
     SELECT id, videoid, content, embedding <-> $1::vector AS distance
     FROM videoembeddings
     ORDER BY embedding <-> $1::vector
-    LIMIT $2;
+    LIMIT $2 OFFSET $3;
   `;
-  const values = [`[${queryEmbedding.join(",")}]`, limit];
+  const values = [`[${queryEmbedding.join(",")}]`, limit, offset];
   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
-  return res.rows;
+
+  return {
+    results: res.rows,
+    totalItems,
+    totalPages,
+    currentPage: page,
+  };
 }
 
 export async function closeDatabase(): Promise<void> {
