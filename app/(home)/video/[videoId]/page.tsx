@@ -9,6 +9,7 @@ import { addAViewVideoById, getVideoById } from "@/actions/video";
 import { PROFILE_IMG } from "@/lib/utils";
 import VideoPlayer from "./_components/VideoPlayer";
 
+
 export default async function VideoPage({ params }: { params: Promise<{ videoId: string }> }) {
   const { videoId } = await params;
   
