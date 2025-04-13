@@ -8,7 +8,7 @@ import Logo from "@/public/assets/profile.png";
 type SideBarFollowingItemProps = {
   href: string;
   text: string;
-  image?: string | StaticImageData;
+  image?: string | StaticImageData|null;
 };
 
 const itemVariants = {
@@ -19,7 +19,7 @@ const itemVariants = {
 export default function SideBarFollowingItem({
   href,
   text,
-  image = Logo,
+  image,
 }: SideBarFollowingItemProps) {
   return (
     <Link href={href}>
@@ -32,7 +32,7 @@ export default function SideBarFollowingItem({
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
         <div>
-          <Image src={image} alt={text} width={34} height={34} />
+          <Image src={image??Logo} alt={text} width={34} height={34} />
         </div>
         <h3 className="font-medium line-clamp-1">{text}</h3>
       </motion.div>

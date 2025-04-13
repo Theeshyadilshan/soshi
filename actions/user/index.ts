@@ -167,3 +167,42 @@ export const getFollowersAction = async () => {
   }
 };
 
+export const getFollowingsAction = async () => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  try {
+    const followings = await prisma.follows.findMany({
+      where: {
+        followerId: userId,
+      },
+      include: {
+        following: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            email: true,
+            image: true,
+          },
+        },
+      },
+    });
+
+    if (!followings.length) {
+      return { success: false, error: "No followings found" };
+    }
+
+    return {
+      success: true,
+      followings: followings.map(follow => follow.following),
+    };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
