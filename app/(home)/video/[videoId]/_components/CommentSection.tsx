@@ -9,6 +9,7 @@ import { AnimatedError } from "@/components/AnimatedError";
 import usePostComments from "@/hooks/usePostComments";
 import { useEffect } from "react";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import useVideoComments from "@/hooks/useVideoComments";
 
 type CommentFormData = {
   comment: string;
@@ -16,10 +17,10 @@ type CommentFormData = {
 
 const CommentsSection = ({
   isCommentOpen,
-  postId,
+  videoId,
 }: {
   isCommentOpen: boolean;
-  postId: number;
+  videoId: string;
 }) => {
   const {
     createComment,
@@ -30,7 +31,7 @@ const CommentsSection = ({
     fetchNextPage,
     isFetchingNextPage,
     handleDeleteComment,
-  } = usePostComments(postId);
+  } = useVideoComments(videoId);
 
   const {
     register,
@@ -42,7 +43,7 @@ const CommentsSection = ({
   });
 
   const onSubmit = (data: CommentFormData) => {
-    createComment.mutate({ postId, comment: data.comment });
+    createComment.mutate({ videoId, comment: data.comment });
   };
   useEffect(() => {
     if (!createComment.isError && createComment.isSuccess) {
@@ -95,8 +96,8 @@ const CommentsSection = ({
                       userName={comment.user.name}
                       comment={comment.comment}
                       createdAt={comment.createdAt}
-                      commentLikes={comment.PostCommentLike}
-                      postId={comment.postId}
+                      commentLikes={comment.likes}
+                      videoId={comment.videoId}
                       commentId={comment.id}
                       deleteComment={handleDeleteComment}
                     />

@@ -9,6 +9,7 @@ import usePostCommentReplies from "@/hooks/usePostCommentReplies";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ReplyCard from "./ReplyCard";
 import { AnimatedError } from "@/components/AnimatedError";
+import useVideoCommentReplies from "@/hooks/useVideoCommentReplies";
 
 type ReplyFormData = {
   reply: string;
@@ -30,7 +31,7 @@ export default function ReplySection({
     createCommentReply,
     isFetchingNextPage,
     handleDeleteReply,
-  } = usePostCommentReplies(commentId);
+  } = useVideoCommentReplies(commentId);
 
   const {
     register,

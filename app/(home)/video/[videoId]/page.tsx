@@ -38,7 +38,7 @@ export default async function VideoPage({ params }: { params: Promise<{ videoId:
           videoId={videoId}
         />
         <VideoDescription description={video.description}/>
-        <CommentsSection isCommentOpen={true} postId={4} />
+        <CommentsSection isCommentOpen={true} videoId={videoId} />
       </div>
       <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">
         {[1, 2, 3, 4, 5].map((key) => (

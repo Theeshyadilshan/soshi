@@ -302,3 +302,251 @@ export const toggleVideoDisLike = async (videoId: string) => {
     return { success: false, error: formatError(error) };
   }
 };
+export const createVideoComment = async (videoId: string, comment: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    const videoComment = await prisma.videoComment.create({
+      data: {
+        comment,
+        userId,
+        videoId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+        likes: true,
+      },
+    });
+
+    return { success: true, videoComment };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const getVideoComments = async (videoId: string, skip = 0, take = 10) => {
+  try {
+    const comments = await prisma.videoComment.findMany({
+      where: {
+        videoId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+        likes: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip,
+      take,
+    });
+
+    const totalComments = await prisma.videoComment.count({ where: { videoId } });
+
+    return { success: true, comments, totalComments };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const toggleVideoCommentLike = async (commentId: number) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    const existingLike = await prisma.videoCommentLike.findFirst({
+      where: {
+        userId,
+        commentId,
+      },
+    });
+
+    if (existingLike) {
+      await prisma.videoCommentLike.delete({
+        where: { id: existingLike.id },
+      });
+
+      return { success: true, message: "Like removed." };
+    } else {
+      await prisma.videoCommentLike.create({
+        data: {
+          userId,
+          commentId,
+        },
+      });
+
+      return { success: true, message: "Like added." };
+    }
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const deleteVideoComment = async (commentId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  const isAdmin = session.user.isAdmin;
+
+  try {
+    const comment = await prisma.videoComment.findUnique({
+      where: { id: commentId },
+    });
+
+    if (!comment) {
+      return { success: false, error: "Comment not found" };
+    }
+
+    if (comment.userId !== userId && !isAdmin) {
+      return { success: false, error: "Not authorized to delete this comment" };
+    }
+
+    const deletedComment = await prisma.videoComment.delete({
+      where: {
+        id: commentId,
+      },
+    });
+
+    return { success: true, deletedComment };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+
+export const addVideoCommentReply = async (commentId: number, reply: string) => {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const userId = +session.user.id;
+
+    if (!reply.trim()) {
+      return { success: false, error: "Reply content cannot be empty." };
+    }
+
+    const newReply = await prisma.videoCommentReply.create({
+      data: {
+        commentId,
+        userId,
+        reply,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+      },
+    });
+
+    return { success: true, message: "Reply added.", reply: newReply };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const getVideoCommentReplies = async (
+  commentId: number,
+  skip: number,
+  take: number
+) => {
+  try {
+    const replies = await prisma.videoCommentReply.findMany({
+      where: {
+        commentId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip,
+      take,
+    });
+
+    return { success: true, replies };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+export const deleteVideoCommentReply = async (replyId: number) => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  const isAdmin = session.user.isAdmin;
+
+  try {
+    const reply = await prisma.videoCommentReply.findUnique({
+      where: { id: replyId },
+    });
+
+    if (!reply) {
+      return { success: false, error: "Reply not found" };
+    }
+
+    if (reply.userId !== userId && !isAdmin) {
+      return { success: false, error: "Not authorized to delete this reply" };
+    }
+
+    const deletedReply = await prisma.videoCommentReply.delete({
+      where: {
+        id: replyId,
+        userId: reply.userId,
+      },
+    });
+
+    return { success: true, deletedReply };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+
+

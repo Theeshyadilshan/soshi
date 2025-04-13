@@ -14,6 +14,7 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import ReplySection from "./ReplySection";
 import { useState } from "react";
+import useVideoComments from "@/hooks/useVideoComments";
 
 interface PostCommentLike {
   id: number;
@@ -27,7 +28,7 @@ interface CommentCardProps {
   comment: string;
   createdAt: Date;
   commentId: number;
-  postId: number;
+  videoId: string;
   commentLikes: PostCommentLike[];
   deleteComment: (commentId: number) => void;
   commentedUserId: number;
@@ -39,7 +40,7 @@ export default function CommentCard({
   commentId,
   createdAt,
   commentLikes,
-  postId,
+  videoId,
   deleteComment,
   commentedUserId,
 }: CommentCardProps) {
@@ -53,11 +54,13 @@ export default function CommentCard({
 
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 
-  const { toggleCommentLikeMutation } = usePostComments(postId);
+  const { toggleCommentLikeMutation } = useVideoComments(videoId);
 
   const handleToggleLike = (commentId: number) => {
-    toggleCommentLikeMutation.mutate({ commentId, postId });
+    toggleCommentLikeMutation.mutate({ commentId, videoId });
   };
+  console.log(typeof userId, typeof commentedUserId);
+
   return (
     <div className="mb-3 bg-white p-4  rounded-lg ">
       <div className="flex justify-between items-start">
@@ -85,22 +88,21 @@ export default function CommentCard({
                   : ""
               }
             />
-            {userId === commentedUserId ||
-              (user?.isAdmin && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <ThreeDotsIcon />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem
-                      onClick={() => deleteComment(commentId)}
-                      className="text-red-500"
-                    >
-                      🗑 Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ))}
+            {(userId === commentedUserId || user?.isAdmin) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger>
+                  <ThreeDotsIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem
+                    onClick={() => deleteComment(commentId)}
+                    className="text-red-500"
+                  >
+                    🗑 Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
 
           <h5 className="text-[10px] text-slate-600 mt-2 whitespace-nowrap">

@@ -85,22 +85,21 @@ export default function CommentCard({
                   : ""
               }
             />
-            {userId === commentedUserId ||
-              (user?.isAdmin && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <ThreeDotsIcon />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem
-                      onClick={() => deleteComment(commentId)}
-                      className="text-red-500"
-                    >
-                      🗑 Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ))}
+            {(userId === commentedUserId || user?.isAdmin) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger>
+                  <ThreeDotsIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem
+                    onClick={() => deleteComment(commentId)}
+                    className="text-red-500"
+                  >
+                    🗑 Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
 
           <h5 className="text-[10px] text-slate-600 mt-2 whitespace-nowrap">

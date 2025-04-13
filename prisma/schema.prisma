@@ -36,6 +36,10 @@ model User {
 
   Chat  Chat[]
   Video Video[]
+
+  VideoComment VideoComment[]
+
+  VideoCommentReply VideoCommentReply[]
 }
 
 model Post {
@@ -145,6 +149,8 @@ model Video {
   likes       VideoLike[]
   disLikes    VideoDisLike[]
   createdAt   DateTime       @default(now())
+
+  VideoComment VideoComment[]
 }
 
 model VideoLike {
@@ -163,4 +169,34 @@ model VideoDisLike {
   video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
 
   @@unique([videoId, userId])
+}
+
+model VideoComment {
+  id        Int                  @id @default(autoincrement())
+  comment   String
+  userId    Int
+  user      User                @relation(fields: [userId], references: [id])
+  videoId   String
+  video     Video               @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  createdAt DateTime            @default(now())
+
+  likes     VideoCommentLike[]
+  replies   VideoCommentReply[]
+}
+
+model VideoCommentLike {
+  id            Int            @id @default(autoincrement())
+  userId        Int
+  commentId     Int
+  videoComment  VideoComment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+}
+
+model VideoCommentReply {
+  id         Int            @id @default(autoincrement())
+  reply      String
+  userId     Int
+  user       User           @relation(fields: [userId], references: [id])
+  commentId  Int
+  comment    VideoComment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
 }
