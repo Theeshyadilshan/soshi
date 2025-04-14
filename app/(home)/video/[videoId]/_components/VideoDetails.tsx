@@ -1,4 +1,5 @@
 "use client";
+import { createVideoHistory } from "@/actions/video";
 import DisLikeIcon from "@/components/DisLikeIcon";
 import LikeIcon from "@/components/LikeIcon";
 import { formatDateFromNow } from "@/lib/utils";
@@ -38,6 +39,10 @@ export default function VideoDetails({
   useEffect(() => {
     getVideoLikesAndDisLikes(videoId);
   }, [videoId]);
+
+  useEffect(() => {
+    if (userId && videoId) createVideoHistory(videoId);
+  }, [userId, videoId]);
 
   return (
     <div className="flex justify-between items-center mx-3">

@@ -5,22 +5,23 @@ import CommentsSection from "./_components/CommentSection";
 import VideoDetails from "./_components/VideoDetails";
 import VideoDescription from "./_components/VideoDescription";
 import VideoCardShimmer from "../../_components/VideoCardShimmer";
-import { addAViewVideoById, getVideoById } from "@/actions/video";
+import { addAViewVideoById, getVideoById, retrieveUnique } from "@/actions/video";
 import { PROFILE_IMG } from "@/lib/utils";
 import VideoPlayer from "./_components/VideoPlayer";
-import { searchSimilarVideos } from "@/lib/ai";
+import RecommendedVideos from "./_components/RecommendedVideos";
 
-
-export default async function VideoPage({ params }: { params: Promise<{ videoId: string }> }) {
+export default async function VideoPage({
+  params,
+}: {
+  params: Promise<{ videoId: string }>;
+}) {
   const { videoId } = await params;
-  // generateAndStore('2','hello world 2')
-  const res=await searchSimilarVideos('hello world 2',2,1)
-  const res2=await searchSimilarVideos('hello world 2',2,2)
-  console.log('1',res,'2',res2);
-  
-  
+
   const { video } = await getVideoById(videoId);
-  await addAViewVideoById(videoId)
+  await addAViewVideoById(videoId);
+  const res=await retrieveUnique()
+  console.log(res);
+  
 
   if (!video) {
     return <h2 className="text-lg text-center font-bold">Video Not found</h2>;
@@ -35,7 +36,7 @@ export default async function VideoPage({ params }: { params: Promise<{ videoId:
           alt="video-temp"
           className="mx-auto"
         />
-          {/* <VideoPlayer videoId={videoId}/> */}
+        {/* <VideoPlayer videoId={videoId}/> */}
         <VideoDetails
           title={video.title}
           views={video.views}
@@ -44,16 +45,10 @@ export default async function VideoPage({ params }: { params: Promise<{ videoId:
           userName={video.user.name}
           videoId={videoId}
         />
-        <VideoDescription description={video.description}/>
+        <VideoDescription description={video.description} />
         <CommentsSection isCommentOpen={true} videoId={videoId} />
       </div>
-      <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">
-        {[1, 2, 3, 4, 5].map((key) => (
-          <div className="mb-3">
-            <VideoCardShimmer key={key} />
-          </div>
-        ))}
-      </div>
+      <RecommendedVideos videoId={videoId} />
     </div>
   );
 }

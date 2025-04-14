@@ -7,7 +7,12 @@ import { uploadFile } from "@/lib/storage";
 import { formatError } from "@/lib/utils";
 import axios from "axios";
 import { getServerSession } from "next-auth";
-import { setTimeout } from "node:timers/promises";
+import { htmlToText } from "html-to-text";
+import {
+  generateAndStoreVideoEmbedding,
+  searchSimilarVideosForVideo,
+  searchSimilarVideosHomepage,
+} from "@/lib/ai";
 
 interface BunnyCreateResponse {
   guid: string;
@@ -103,6 +108,7 @@ export async function uploadVideo(formData: FormData) {
     const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
     const videoId = await createVideoId(libraryId, title);
     const thumbnailUrl = await uploadFile(thumbnail!);
+    const text = `Title: ${title} Description : ${htmlToText(description)}`;
 
     const video = await prisma.video.create({
       data: {
@@ -115,6 +121,7 @@ export async function uploadVideo(formData: FormData) {
         },
       },
     });
+    await generateAndStoreVideoEmbedding(videoId, text);
     uploadBunnyVideo(formData, libraryId, videoId, Number(session?.user.id));
 
     return { success: true, message: "Video uploaded successfully", video };
@@ -155,8 +162,63 @@ export async function getProcessingVideo() {
 }
 
 export async function getVideos() {
+  const session = await getServerSession(authOptions);
+
   try {
+    if (!session?.user) {
+      const videos = await prisma.video.findMany({
+        include: {
+          user: {
+            select: {
+              name: true,
+              image: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      });
+      return { success: true, videos };
+    }
+
+    const historyRes = await retrieveUnique();
+    if (
+      !historyRes.success ||
+      !Array.isArray(historyRes.uniqueLast4WithVideo) ||
+      historyRes.uniqueLast4WithVideo.length === 0
+    ) {
+      const videos = await prisma.video.findMany({
+        include: {
+          user: {
+            select: {
+              name: true,
+              image: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      });
+      return { success: true, videos };
+    }
+
+    const fullText = historyRes.uniqueLast4WithVideo
+      .map(
+        (video) =>
+          `Title: ${video.title} Description: ${htmlToText(
+            video.description
+          )} \n`
+      )
+      .join("");
+
+    const similarVideos = await searchSimilarVideosHomepage(fullText, 10, 1);
+
+    const similarIds = similarVideos.results.map((v) => v.videoid);
+
     const videos = await prisma.video.findMany({
+      where: {
+        videoId: { in: similarIds },
+      },
       include: {
         user: {
           select: {
@@ -167,11 +229,18 @@ export async function getVideos() {
       },
     });
 
-    return { success: true, videos };
+    const videoMap = new Map(videos.map((video) => [video.videoId, video]));
+    const orderedVideos = similarIds
+      .map((id) => videoMap.get(id))
+      .filter((video) => video !== undefined);
+
+    return { success: true, videos: orderedVideos };
   } catch (error) {
+    console.error("Failed to fetch videos:", error);
     return { success: false, error: "Failed to fetch videos" };
   }
 }
+
 export async function getVideoById(videoId: string) {
   try {
     const video = await prisma.video.findFirstOrThrow({
@@ -337,7 +406,11 @@ export const createVideoComment = async (videoId: string, comment: string) => {
   }
 };
 
-export const getVideoComments = async (videoId: string, skip = 0, take = 10) => {
+export const getVideoComments = async (
+  videoId: string,
+  skip = 0,
+  take = 10
+) => {
   try {
     const comments = await prisma.videoComment.findMany({
       where: {
@@ -361,7 +434,9 @@ export const getVideoComments = async (videoId: string, skip = 0, take = 10) => 
       take,
     });
 
-    const totalComments = await prisma.videoComment.count({ where: { videoId } });
+    const totalComments = await prisma.videoComment.count({
+      where: { videoId },
+    });
 
     return { success: true, comments, totalComments };
   } catch (error) {
@@ -441,8 +516,10 @@ export const deleteVideoComment = async (commentId: number) => {
   }
 };
 
-
-export const addVideoCommentReply = async (commentId: number, reply: string) => {
+export const addVideoCommentReply = async (
+  commentId: number,
+  reply: string
+) => {
   try {
     const session = await getServerSession(authOptions);
 
@@ -549,4 +626,98 @@ export const deleteVideoCommentReply = async (replyId: number) => {
   }
 };
 
+export const getVideoRecommendationsForVideo = async (videoId: string) => {
+  try {
+    const video = await prisma.video.findUniqueOrThrow({
+      where: { videoId },
+    });
+    const text = `Title: ${video.title} Description : ${htmlToText(
+      video.description
+    )}`;
+    const res = await searchSimilarVideosForVideo(text, 15, videoId);
+    const videoIds = res.map((emb) => emb.videoid);
+    const recommendedVideos = await prisma.video.findMany({
+      where: {
+        videoId: {
+          in: videoIds,
+        },
+      },
+      include: {
+        user: {
+          select: {
+            name: true,
+            image: true,
+          },
+        },
+      },
+    });
+    const videoMap = new Map(
+      recommendedVideos.map((video) => [video.videoId, video])
+    );
+    const orderedVideos = videoIds
+      .map((id) => videoMap.get(id))
+      .filter((video) => video !== undefined);
+    return { success: true, recommendedVideos: orderedVideos };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
 
+export async function createVideoHistory(videoId: string) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  try {
+    const history = await prisma.videoHistory.create({
+      data: {
+        userId,
+        videoId,
+      },
+    });
+    return { success: true, history };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+}
+export const retrieveUnique = async () => {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  const userId = +session.user.id;
+  try {
+    const uniqueLast4WithVideo: any[] = await prisma.$queryRawUnsafe(
+      `
+      WITH ranked_history AS (
+        SELECT 
+          vh.*, 
+          v."title", 
+          v."description", 
+          v."videoId" AS "videoVideoId", 
+          v."thumbnail", 
+          v."views", 
+          v."createdAt",
+          ROW_NUMBER() OVER (PARTITION BY vh."videoId" ORDER BY vh.id DESC) AS rn
+        FROM "VideoHistory" vh
+        JOIN "Video" v ON vh."videoId" = v."videoId"
+        WHERE vh."userId" = $1
+      )
+      SELECT * FROM ranked_history
+      WHERE rn = 1
+      ORDER BY id DESC
+      LIMIT 4;
+      `,
+      userId
+    );
+
+    return { success: true, uniqueLast4WithVideo };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};

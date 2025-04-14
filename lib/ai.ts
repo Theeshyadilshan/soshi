@@ -80,27 +80,32 @@ export async function generateAndStoreVideoEmbedding(
   return id;
 }
 
-// export async function searchSimilarVideos(
-//   queryText: string,
-//   limit: number = 2
-// ): Promise<VideoEmbedding[]> {
-//   const pool = await getPool();
-//   const embeddings = new OllamaEmbeddings({
-//     model: "nomic-embed-text",
-//     baseUrl: process.env.OLLAMA_BASE_URL,
-//   });
+export async function searchSimilarVideosForVideo(
+  queryText: string,
+  limit: number = 2,
+  videoId: string,
+): Promise<VideoEmbedding[]> {
+  const pool = await getPool();
+  const embeddings = new OllamaEmbeddings({
+    model: "nomic-embed-text",
+    baseUrl: process.env.OLLAMA_BASE_URL,
+  });
 
-//   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
-//   const query = `
-//     SELECT id, videoid, content, embedding <-> $1::vector AS distance
-//     FROM videoembeddings
-//     ORDER BY embedding <-> $1::vector
-//     LIMIT $2;
-//   `;
-//   const values = [`[${queryEmbedding.join(",")}]`, limit];
-//   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
-//   return res.rows;
-// }
+  const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
+
+  const query = `
+    SELECT id, videoid, content, embedding <-> $1::vector AS distance
+    FROM videoembeddings
+    WHERE videoid != $3
+    ORDER BY embedding <-> $1::vector
+    LIMIT $2;
+  `;
+
+  const values = [`[${queryEmbedding.join(",")}]`, limit, videoId];
+  const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
+  return res.rows;
+}
+
 
 // export async function searchSimilarVideos(
 //     queryText: string,
@@ -125,7 +130,7 @@ export async function generateAndStoreVideoEmbedding(
 //     const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
 //     return res.rows;
 //   }
-export async function searchSimilarVideos(
+export async function searchSimilarVideosHomepage(
   queryText: string,
   limit: number = 2,
   page: number = 1

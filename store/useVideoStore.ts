@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   getLikesAndDislikesVideoById,
   getProcessingVideo,
+  getVideoRecommendationsForVideo,
   getVideos,
   toggleVideoDisLike,
   toggleVideoLike,
@@ -50,6 +51,9 @@ interface VideoUploadState {
   videoLikeDislikesLoading: boolean;
   toggleLike: (videoId: string, userId: number) => Promise<void>;
   toggleDisLike: (videoId: string, userId: number) => Promise<void>;
+  videoRecommendations: VideoWithUser[];
+  videoRecommendationsLoading: boolean;
+  fetchVideoRecommendations: (videoId: string) => Promise<void>;
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
@@ -62,6 +66,8 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   videoDataLoading: false,
   uploadStatus: null,
   videoLikeDislikesLoading: false,
+  videoRecommendationsLoading: false,
+  videoRecommendations: [],
   videos: [],
   videoLikes: [],
   videoDisLikes: [],
@@ -236,5 +242,13 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
     if (!res.success) {
       await get().getVideoLikesAndDisLikes(videoId);
     }
+  },
+  fetchVideoRecommendations: async (videoId) => {
+    set({ videoRecommendationsLoading: true });
+    const res = await getVideoRecommendationsForVideo(videoId);
+    if (res.success) {
+      set({ videoRecommendations: res.recommendedVideos });
+    }
+    set({ videoRecommendationsLoading: false });
   },
 }));

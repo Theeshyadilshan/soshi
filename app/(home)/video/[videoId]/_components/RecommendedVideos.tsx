@@ -1,0 +1,43 @@
+"use client";
+import VideoCard from "@/app/(home)/_components/VideoCard";
+import VideoCardShimmer from "@/app/(home)/_components/VideoCardShimmer";
+import { PROFILE_IMG } from "@/lib/utils";
+import { useVideoUploadStore } from "@/store/useVideoStore";
+import React, { useEffect } from "react";
+
+export default function RecommendedVideos({ videoId }: { videoId: string }) {
+  const {
+    fetchVideoRecommendations,
+    videoRecommendationsLoading,
+    videoRecommendations,
+  } = useVideoUploadStore();
+  useEffect(() => {
+    fetchVideoRecommendations(videoId);
+  }, []);
+  return (
+    <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">
+      {videoRecommendationsLoading ? (
+        Array.from({ length: 10 }).map((_, index) => (
+          <div className="flex flex-col items-center mb-3" key={index}>
+            <VideoCardShimmer />
+          </div>
+        ))
+      ) : (
+        <div className="flex flex-col gap-3 w-[300px] mx-auto">
+          {videoRecommendations.map((video) => (
+            <VideoCard
+              key={video.id}
+              id={video.videoId}
+              title={video.title}
+              name={video.user.name}
+              views={video.views}
+              createdAt={video.createdAt}
+              thumbnail={video.thumbnail}
+              profile={video.user.image ?? PROFILE_IMG}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

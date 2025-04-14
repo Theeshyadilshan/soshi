@@ -29,7 +29,7 @@ export default function VideoCard({
         width={336} 
         height={200} 
         alt='video' 
-        className='rounded-xl cursor-pointer w-full mx-auto h-[180px] object-cover' 
+        className='rounded-sm aspect-video cursor-pointer mx-auto w-[300px] h-[180px] object-cover' 
       />
       <div className='flex gap-2 mt-2'>
         <Image 

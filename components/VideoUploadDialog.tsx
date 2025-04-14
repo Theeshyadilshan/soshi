@@ -86,7 +86,7 @@ export default function VideoUploadDialog({
   
     video.onloadedmetadata = () => {
       // Make sure the video duration is more than 1 second
-      video.currentTime = Math.min(1, video.duration - 0.1);
+      video.currentTime = Math.min(1.5, video.duration - 0.1);
     };
   
     video.onseeked = () => {
@@ -185,7 +185,7 @@ export default function VideoUploadDialog({
               className="w-full h-[230px] object-cover rounded-lg"
             />
           </div>
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 rounded-lg">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-800/30 rounded-lg">
             <span className="text-white text-lg font-semibold">
               Processing...
             </span>
