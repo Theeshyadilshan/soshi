@@ -44,7 +44,10 @@ interface VideoUploadState {
   resetVideoProcessing: () => void;
   setVideoTitle: (title: string) => void;
   videos: VideoWithUser[];
-  fetchVideos: () => Promise<void>;
+  fetchVideos: (page: number, limit: number) => Promise<void>;
+  totalItems: number | null;
+  totalPages: number | null;
+  currentPage: number;
   getVideoLikesAndDisLikes: (videoId: string) => Promise<void>;
   videoLikes: VideoLikeDislike[];
   videoDisLikes: VideoLikeDislike[];
@@ -57,6 +60,9 @@ interface VideoUploadState {
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
+  totalItems: null,
+  totalPages: null,
+  currentPage: 0,
   videoFile: null,
   videoUrl: null,
   videoTitle: null,
@@ -71,11 +77,16 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   videos: [],
   videoLikes: [],
   videoDisLikes: [],
-  fetchVideos: async () => {
+  fetchVideos: async (page, limit) => {
     set({ videoDataLoading: true });
-    const res = await getVideos();
-    if (res.success) {
-      set({ videos: res.videos });
+    const res = await getVideos(page, limit);
+    if (res.success && res.videos) {
+      set((prev) => ({
+        totalItems: res.totalItems,
+        totalPages: res.totalPages,
+        currentPage: res.currentPage,
+        videos: page === 1 ? res.videos : [...prev.videos, ...res.videos],
+      }));
     }
     set({ videoDataLoading: false });
   },

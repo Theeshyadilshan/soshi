@@ -161,10 +161,15 @@ export async function getProcessingVideo() {
   }
 }
 
-export async function getVideos() {
+export async function getVideos(page: number = 1, limit: number = 20) {
   const session = await getServerSession(authOptions);
+  const skip = (page - 1) * limit;
 
   try {
+    // Get total video count for pagination metadata
+    const totalVideos = await prisma.video.count();
+
+    // If user is not logged in
     if (!session?.user) {
       const videos = await prisma.video.findMany({
         include: {
@@ -176,11 +181,13 @@ export async function getVideos() {
           },
         },
         orderBy: { createdAt: "desc" },
-        take: 20,
+        skip,
+        take: limit,
       });
-      return { success: true, videos };
+      return { success: true, videos, page, total: totalVideos };
     }
 
+    // Logged-in user
     const historyRes = await retrieveUnique();
     if (
       !historyRes.success ||
@@ -197,9 +204,10 @@ export async function getVideos() {
           },
         },
         orderBy: { createdAt: "desc" },
-        take: 20,
+        skip,
+        take: limit,
       });
-      return { success: true, videos };
+      return { success: true, videos, page, total: totalVideos };
     }
 
     const fullText = historyRes.uniqueLast4WithVideo
@@ -211,7 +219,11 @@ export async function getVideos() {
       )
       .join("");
 
-    const similarVideos = await searchSimilarVideosHomepage(fullText, 10, 1);
+    const similarVideos = await searchSimilarVideosHomepage(
+      fullText,
+      limit,
+      page
+    );
 
     const similarIds = similarVideos.results.map((v) => v.videoid);
 
@@ -234,7 +246,13 @@ export async function getVideos() {
       .map((id) => videoMap.get(id))
       .filter((video) => video !== undefined);
 
-    return { success: true, videos: orderedVideos };
+    return {
+      success: true,
+      videos: orderedVideos,
+      totalItems: similarVideos.totalItems,
+      totalPages: similarVideos.totalPages,
+      currentPage: similarVideos.currentPage,
+    };
   } catch (error) {
     console.error("Failed to fetch videos:", error);
     return { success: false, error: "Failed to fetch videos" };

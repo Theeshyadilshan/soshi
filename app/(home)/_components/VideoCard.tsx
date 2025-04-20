@@ -1,9 +1,19 @@
 import { formatDateFromNow } from '@/lib/utils';
-import Image from 'next/image'
-import Link from 'next/link'
-import React from 'react'
+import Image from 'next/image';
+import Link from 'next/link';
+import React, { forwardRef } from 'react';
 
-export default function VideoCard({
+type VideoCardProps = {
+  id: string;
+  title: string;
+  name: string;
+  views: number;
+  createdAt: Date;
+  thumbnail: string;
+  profile: string;
+};
+
+const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(({
   id,
   title,
   name,
@@ -11,19 +21,11 @@ export default function VideoCard({
   createdAt,
   profile,
   thumbnail
-}: {
-  id: string;
-  title: string;
-  name: string;
-  views: number;
-  createdAt: Date;
-  thumbnail:string;
-  profile:string
-}) {
-  const timeAgo = formatDateFromNow(createdAt)
+}, ref) => {
+  const timeAgo = formatDateFromNow(createdAt);
 
   return (
-    <Link className='mx-auto w-full' href={`/video/${id}`}>
+    <Link ref={ref} className='mx-auto w-full' href={`/video/${id}`}>
       <Image 
         src={thumbnail} 
         width={336} 
@@ -43,11 +45,14 @@ export default function VideoCard({
           <h5 className='text-base font-medium line-clamp-2'>{title}</h5>
           <h6 className='text-[10px] text-slate-500'>{name}</h6>
           <h6 className='text-[10px] text-slate-500'>
-            <span>{views.toLocaleString()} views . </span>
+            <span>{views.toLocaleString()} views · </span>
             <span>{timeAgo}</span>
           </h6>
         </div>
       </div>
     </Link>
   );
-}
+});
+
+VideoCard.displayName = 'VideoCard';
+export default VideoCard;
