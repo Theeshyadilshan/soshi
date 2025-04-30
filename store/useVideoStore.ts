@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  deleteVideo,
   getLikesAndDislikesVideoById,
   getProcessingVideo,
   getVideoRecommendationsForVideo,
@@ -38,6 +39,7 @@ interface VideoUploadState {
   setVideoFile: (file: File | null) => void;
   setThumbnailFile: (file: File | null) => void;
   clearVideo: () => void;
+  clearVideos: () => void;
   clearThumbnail: () => void;
   upload: (formData: FormData) => Promise<void>;
   getProcessingVideoDetails: () => Promise<void>;
@@ -57,6 +59,7 @@ interface VideoUploadState {
   videoRecommendations: VideoWithUser[];
   videoRecommendationsLoading: boolean;
   fetchVideoRecommendations: (videoId: string) => Promise<void>;
+  deleteVideo:(videoId:string)=>Promise<void>
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
@@ -262,4 +265,22 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
     }
     set({ videoRecommendationsLoading: false });
   },
+  clearVideos:()=>{
+    set({videos:[]})
+  },
+  deleteVideo: async (videoId: string) => {
+    const { videos } = get();
+    const updatedVideos = videos.filter(video => video.videoId !== videoId);
+    set({ videos: updatedVideos });
+  
+    try {
+      const res = await deleteVideo(videoId);
+      if (!res.success) {
+        set({ videos });
+      }
+    } catch (error) {
+      set({ videos });
+    }
+  },
+  
 }));

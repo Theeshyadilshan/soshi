@@ -3,12 +3,13 @@
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/prisma";
 import { connectSocketWithSession } from "@/lib/socket";
-import { uploadFile } from "@/lib/storage";
+import { deleteFile, uploadFile } from "@/lib/storage";
 import { formatError } from "@/lib/utils";
 import axios from "axios";
 import { getServerSession } from "next-auth";
 import { htmlToText } from "html-to-text";
 import {
+  deleteVideoEmbeddingsByVideoId,
   generateAndStoreVideoEmbedding,
   searchSimilarVideosForVideo,
   searchSimilarVideosHomepage,
@@ -113,7 +114,8 @@ export async function uploadVideo(formData: FormData) {
     const video = await prisma.video.create({
       data: {
         videoId: videoId,
-        thumbnail: thumbnailUrl!,
+        thumbnail: thumbnailUrl.url!,
+        thumbnailKey: thumbnailUrl.key,
         title,
         description,
         user: {
@@ -739,3 +741,38 @@ export const retrieveUnique = async () => {
     return { success: false, error: formatError(error) };
   }
 };
+
+export async function deleteVideo(videoId: string) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  try {
+    const video = await prisma.video.findUnique({
+      where: { videoId },
+    });
+
+    if (!video) {
+      return { success: false, error: "Video not found" };
+    }
+
+    const isOwner = video.userId === Number(session.user.id);
+    const isAdmin = session.user.isAdmin === true;
+
+    if (!isOwner && !isAdmin) {
+      return { success: false, error: "Unauthorized to delete this video" };
+    }
+
+    await prisma.video.delete({
+      where: { videoId },
+    });
+    await deleteVideoEmbeddingsByVideoId(videoId);
+    if (video.thumbnailKey) await deleteFile(video.thumbnailKey);
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete video:", error);
+    return { success: false, error: "Failed to delete video" };
+  }
+}

@@ -47,6 +47,7 @@ model User {
 model Post {
   id          Int      @id @default(autoincrement())
   image       String?
+  imageKey    String?
   description String
   createdAt   DateTime @default(now())
 
@@ -139,11 +140,13 @@ model Message {
 }
 
 model Video {
-  id          Int            @id @default(autoincrement())
-  videoId     String         @unique
-  title       String
-  description String
-  thumbnail   String
+  id           Int     @id @default(autoincrement())
+  videoId      String  @unique
+  title        String
+  description  String
+  thumbnail    String
+  thumbnailKey String?
+
   views       Int            @default(0)
   isUploading Boolean        @default(true)
   user        User           @relation(fields: [userId], references: [id])
@@ -206,9 +209,9 @@ model VideoCommentReply {
 }
 
 model VideoHistory {
-  id      Int   @id @default(autoincrement())
+  id      Int    @id @default(autoincrement())
   userId  Int
-  user    User  @relation(fields: [userId], references: [id])
+  user    User   @relation(fields: [userId], references: [id])
   videoId String
-  video   Video @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
 }

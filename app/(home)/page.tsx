@@ -10,7 +10,7 @@ import { useInView } from "react-intersection-observer";
 
 export default function Home() {
   const { data: session, status } = useSession();
-  const { fetchVideos, videos, videoDataLoading,totalPages } = useVideoUploadStore();
+  const { fetchVideos, videos, videoDataLoading,totalPages,clearVideos } = useVideoUploadStore();
   const [page, setPage] = useState(1);
   const { ref, inView } = useInView({
     threshold: 1,
@@ -25,6 +25,13 @@ export default function Home() {
       setPage((prev) => prev + 1);
     }
   }, [inView, videoDataLoading, totalPages]);
+
+  useEffect(() => {
+    
+    return () => {
+      clearVideos()
+    };
+  }, []);
   
   return (
     <div className="grid grid-cols-4 my-5 mx-5 gap-5 max-xl:grid-cols-3 max-lg:grid-cols-2 max-md:grid-cols-1">

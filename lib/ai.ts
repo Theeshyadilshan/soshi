@@ -171,6 +171,12 @@ export async function searchSimilarVideosHomepage(
   };
 }
 
+export async function deleteVideoEmbeddingsByVideoId(videoId: string) {
+  const pool = await getPool();
+  
+  await pool.query("DELETE FROM videoembeddings WHERE videoid = $1", [videoId]);
+}
+
 export async function closeDatabase(): Promise<void> {
   const pool = await getPool();
   await pool.end();
