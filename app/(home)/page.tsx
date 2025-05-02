@@ -43,6 +43,7 @@ export default function Home() {
           ref={isLast ? ref : null}
           id={video.videoId}
           createdAt={video.createdAt}
+          description={video.description}
           name={video.user.name}
           title={video.title}
           views={video.views}
