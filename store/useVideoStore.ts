@@ -7,6 +7,7 @@ import {
   getVideos,
   toggleVideoDisLike,
   toggleVideoLike,
+  updateVideo,
   uploadVideo,
 } from "@/actions/video";
 import { Prisma } from "@prisma/client";
@@ -59,13 +60,16 @@ interface VideoUploadState {
   videoRecommendations: VideoWithUser[];
   videoRecommendationsLoading: boolean;
   fetchVideoRecommendations: (videoId: string) => Promise<void>;
-  deleteVideo:(videoId:string)=>Promise<void>
+  deleteVideo: (videoId: string) => Promise<void>;
+  updateVideoLoading: boolean;
+  updateVideo: (videoId: string, formData: FormData) => Promise<void>;
 }
 
 export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
   totalItems: null,
   totalPages: null,
   currentPage: 0,
+  updateVideoLoading: false,
   videoFile: null,
   videoUrl: null,
   videoTitle: null,
@@ -265,14 +269,14 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
     }
     set({ videoRecommendationsLoading: false });
   },
-  clearVideos:()=>{
-    set({videos:[]})
+  clearVideos: () => {
+    set({ videos: [] });
   },
   deleteVideo: async (videoId: string) => {
     const { videos } = get();
-    const updatedVideos = videos.filter(video => video.videoId !== videoId);
+    const updatedVideos = videos.filter((video) => video.videoId !== videoId);
     set({ videos: updatedVideos });
-  
+
     try {
       const res = await deleteVideo(videoId);
       if (!res.success) {
@@ -282,5 +286,31 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
       set({ videos });
     }
   },
-  
+  updateVideo: async (videoId: string, formData: FormData) => {
+    set({ updateVideoLoading: true });
+
+    const { videos } = get();
+
+    try {
+      const res = await updateVideo(videoId, formData);
+
+      if (res.success) {
+        const updatedVideos = videos.map((video) =>
+          video.videoId === videoId
+            ? {
+                ...video,
+                title: res.updatedVideo!.title,
+                thumbnail: res.updatedVideo!.thumbnail,
+                description: res.updatedVideo!.description,
+              }
+            : video
+        );
+        set({ videos: updatedVideos });
+      }
+    } catch (error) {
+      console.error("Update video failed:", error);
+    } finally {
+      set({ updateVideoLoading: false });
+    }
+  },
 }));

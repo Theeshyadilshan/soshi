@@ -49,6 +49,7 @@ export default function Home() {
           views={video.views}
           profile={video.user.image ?? PROFILE_IMG}
           thumbnail={video.thumbnail}
+          thumbnailKey={video.thumbnailKey}
         />
       );
     })}

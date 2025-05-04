@@ -13,6 +13,7 @@ import {
   generateAndStoreVideoEmbedding,
   searchSimilarVideosForVideo,
   searchSimilarVideosHomepage,
+  updateVideoEmbedding,
 } from "@/lib/ai";
 
 interface BunnyCreateResponse {
@@ -774,5 +775,64 @@ export async function deleteVideo(videoId: string) {
   } catch (error) {
     console.error("Failed to delete video:", error);
     return { success: false, error: "Failed to delete video" };
+  }
+}
+export async function updateVideo(videoId: string, formData: FormData) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    return { success: false, error: "User not authenticated" };
+  }
+
+  try {
+    const video = await prisma.video.findUnique({
+      where: { videoId },
+    });
+
+    if (!video) {
+      return { success: false, error: "Video not found" };
+    }
+
+    const isOwner = video.userId === Number(session.user.id);
+    const isAdmin = session.user.isAdmin === true;
+
+    if (!isOwner && !isAdmin) {
+      return { success: false, error: "Unauthorized to update this video" };
+    }
+
+    const title = formData.get("title") as string | null;
+    const description = formData.get("description") as string | null;
+    const thumbnail = formData.get("thumbnail") as File | null;
+
+    let newThumbnailKey: string | null = video.thumbnailKey;
+    let newThumbnailUrl: string | null = video.thumbnail;
+    if (thumbnail) {
+      const { key, url } = await uploadFile(thumbnail);
+      newThumbnailKey = key as string;
+      newThumbnailUrl = url as string;
+
+      if (video.thumbnailKey) {
+        await deleteFile(video.thumbnailKey);
+      }
+    }
+    if (title && description) {
+      const text = `Title: ${title} Description : ${htmlToText(description)}`;
+      await updateVideoEmbedding(videoId, text);
+    }
+
+    const updatedVideo = await prisma.video.update({
+      where: { videoId },
+      data: {
+        title: title ?? video.title,
+        description: description ?? video.description,
+        thumbnailKey: newThumbnailKey,
+        thumbnail: newThumbnailUrl,
+      },
+    });
+
+    return { success: true, updatedVideo };
+  } catch (error) {
+    console.error("Failed to update video:", error);
+    return { success: false, error: "Failed to update video" };
   }
 }

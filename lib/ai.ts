@@ -176,6 +176,37 @@ export async function deleteVideoEmbeddingsByVideoId(videoId: string) {
   
   await pool.query("DELETE FROM videoembeddings WHERE videoid = $1", [videoId]);
 }
+export async function updateVideoEmbedding(
+  videoid: string,
+  newContent: string
+): Promise<boolean> {
+  const pool = await getPool();
+
+  const embeddings = new OllamaEmbeddings({
+    model: "nomic-embed-text",
+    baseUrl: process.env.OLLAMA_BASE_URL,
+  });
+
+  try {
+    const newEmbedding: number[] = await embeddings.embedQuery(newContent);
+
+    const updateQuery = `
+      UPDATE videoembeddings
+      SET content = $1,
+          embedding = $2
+      WHERE videoid = $3;
+    `;
+
+    const values = [newContent, `[${newEmbedding.join(",")}]`, videoid];
+    await pool.query(updateQuery, values);
+
+    console.log(`Updated embedding for video: ${videoid}`);
+    return true;
+  } catch (error) {
+    console.error("Error updating video embedding:", error);
+    return false;
+  }
+}
 
 export async function closeDatabase(): Promise<void> {
   const pool = await getPool();

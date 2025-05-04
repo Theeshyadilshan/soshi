@@ -18,6 +18,8 @@ import { Button } from "./ui/button";
 import { UploadCloudIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PiMagicWandFill } from "react-icons/pi";
+import { useVideoUploadStore } from "@/store/useVideoStore";
+import VideoUploadDialog from "./VideoUploadDialog";
 
 const videoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -37,6 +39,7 @@ interface VideoEditDialogProps {
   description: string;
   thumbnail: string;
   videoId: string;
+  thumbnailKey: string | null;
 }
 
 export default function VideoEditDialog({
@@ -46,6 +49,7 @@ export default function VideoEditDialog({
   description,
   thumbnail,
   videoId,
+  thumbnailKey,
 }: VideoEditDialogProps) {
   const {
     control,
@@ -59,7 +63,7 @@ export default function VideoEditDialog({
       description,
     },
   });
-
+  const { updateVideo, updateVideoLoading } = useVideoUploadStore();
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(thumbnail);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +88,7 @@ export default function VideoEditDialog({
     if (thumbnailFile) {
       formData.append("thumbnail", thumbnailFile);
     }
-    // await upload(formData);
+    await updateVideo(videoId, formData);
   };
 
   const content = (
@@ -195,6 +199,7 @@ export default function VideoEditDialog({
       <Button
         type="submit"
         className="mt-4 p-2 bg-black hover:bg-black/70 text-white"
+        disabled={updateVideoLoading}
       >
         Upload
       </Button>

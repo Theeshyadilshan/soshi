@@ -29,11 +29,12 @@ type VideoCardProps = {
   thumbnail: string;
   profile: string;
   description: string;
+  thumbnailKey: string|null;
 };
 
 const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
   (
-    { id, title, name, views, createdAt, profile, thumbnail, description },
+    { id, title, name, views, createdAt, profile, thumbnail, description,thumbnailKey },
     ref
   ) => {
     const timeAgo = formatDateFromNow(createdAt);
@@ -154,6 +155,7 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
                 description={description}
                 thumbnail={thumbnail}
                 videoId={id}
+                thumbnailKey={thumbnailKey}
               />
             )}
           </div>
