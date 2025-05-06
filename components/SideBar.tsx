@@ -50,7 +50,7 @@ export default function SideBar() {
           className="py-5 overflow-y-auto px-3  h-[88svh] fixed w-[302px]"
         >
           <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
-          <SideBarNavSmallItem href="/" Icon={ArchiveIcon} text="Shorts" />
+          <SideBarNavSmallItem href="/shorts" Icon={ArchiveIcon} text="Shorts" />
           <SideBarNavSmallItem href="/posts" Icon={ReaderIcon} text="Post" />
           {data?.user && (
             <div>

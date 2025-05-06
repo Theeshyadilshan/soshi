@@ -29,7 +29,7 @@ export default function SideBarContent() {
       </div>
       <div className="my-5">
         <SideBarNavItem href="/" Icon={HomeIcon} text="Home" />
-        <SideBarNavItem href="/" Icon={ArchiveIcon} text="Shorts" />
+        <SideBarNavItem href="/shorts" Icon={ArchiveIcon} text="Shorts" />
         <SideBarNavItem href="/posts" Icon={ReaderIcon} text="Post" />
         {data?.user && (
           <SideBarNavItem href="/chat" Icon={ChatBubbleIcon} text="Chat" />
