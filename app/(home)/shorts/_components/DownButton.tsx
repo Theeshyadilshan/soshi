@@ -1,9 +1,9 @@
 import { FaArrowDownLong} from "react-icons/fa6";
 
-export default function DownButton() {
+export default function DowbButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="bg-primary-blue p-5 rounded-md cursor-pointer">
+    <button className="bg-primary-blue p-5 rounded-md cursor-pointer" onClick={onClick}>
       <FaArrowDownLong size={30} color="white"/>
-    </div>
+    </button>
   )
 }
