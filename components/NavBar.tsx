@@ -22,6 +22,7 @@ import UploadIcon from "./UploadIcon";
 import SearchIcon from "./SearchIcon";
 import VideoUploadDialog from "./VideoUploadDialog";
 import VideoIcon from "./VideoIcon";
+import ShortUploadDialog from "./ShortUploadDialog";
 
 export default async function NavBar() {
   const session = await getServerSession(authOptions);
@@ -82,7 +83,9 @@ export default async function NavBar() {
           <div className="flex md:gap-9 gap-3">
             <div className="flex gap-2 items-center">
               <div className="max-md:hidden flex items-center gap-2">
-                <ShortIcon />
+                <ShortUploadDialog>
+                  <ShortIcon />
+                </ShortUploadDialog>
                 <VideoUploadDialog>
                   <VideoIcon />
                 </VideoUploadDialog>
