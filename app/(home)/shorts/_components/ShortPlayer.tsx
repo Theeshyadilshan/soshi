@@ -29,25 +29,27 @@ export default function ShortPlayer({
           className="max-[450px]:w-screen max-[450px]:h-[90svh]"
         />
 
-        <div className="absolute bottom-2 left-2 text-white max-w-[280px]">
-          <div className="text-sm prose">
-            <div
-              dangerouslySetInnerHTML={{
-                __html: showFull
-                  ? description
-                  : `${description.slice(0, 100)}${
-                      description.length > 100 ? "..." : ""
-                    }`,
-              }}
-            />
-            {description.length > 100 && (
-              <button
-                onClick={toggleShow}
-                className="text-xs font-bold mt-1 cursor-pointer"
-              >
-                {showFull ? "Show less" : "Show more"}
-              </button>
-            )}
+        <div className="absolute bottom-0 max-w-[305px]">
+          <div className="bg-gradient-to-t from-black/80 to-transparent p-2 rounded-md text-white">
+            <div className="text-xs prose mb-2 ml-2">
+              <div
+                dangerouslySetInnerHTML={{
+                  __html: showFull
+                    ? description
+                    : `${description.slice(0, 100)}${
+                        description.length > 100 ? "..." : ""
+                      }`,
+                }}
+              />
+              {description.length > 100 && (
+                <button
+                  onClick={toggleShow}
+                  className="text-xs font-bold mt-1 cursor-pointer"
+                >
+                  {showFull ? "Show less" : "Show more"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
