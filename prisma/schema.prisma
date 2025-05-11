@@ -42,6 +42,14 @@ model User {
   VideoCommentReply VideoCommentReply[]
 
   VideoHistory VideoHistory[]
+
+  ShortHistory ShortHistory[]
+
+  ShortCommentReply ShortCommentReply[]
+
+  ShortComment ShortComment[]
+
+  Short Short[]
 }
 
 model Post {
@@ -214,4 +222,79 @@ model VideoHistory {
   user    User   @relation(fields: [userId], references: [id])
   videoId String
   video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+}
+model Short {
+  id           Int     @id @default(autoincrement())
+  videoId      String  @unique
+  description  String
+  thumbnail    String
+  thumbnailKey String?
+
+  views       Int            @default(0)
+  isUploading Boolean        @default(true)
+  user        User           @relation(fields: [userId], references: [id])
+  userId      Int
+  likes       ShortLike[]
+  disLikes    ShortDisLike[]
+  createdAt   DateTime       @default(now())
+
+  ShortComment ShortComment[]
+
+  ShortHistory ShortHistory[]
+}
+
+model ShortLike {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  videoId String
+  short   Short  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+
+  @@unique([videoId, userId])
+}
+
+model ShortDisLike {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  videoId String
+  short   Short  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+
+  @@unique([videoId, userId])
+}
+
+model ShortComment {
+  id        Int      @id @default(autoincrement())
+  comment   String
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  videoId   String
+  short     Short    @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  likes   ShortCommentLike[]
+  replies ShortCommentReply[]
+}
+
+model ShortCommentLike {
+  id           Int          @id @default(autoincrement())
+  userId       Int
+  commentId    Int
+  shortComment ShortComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+}
+
+model ShortCommentReply {
+  id        Int          @id @default(autoincrement())
+  reply     String
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id])
+  commentId Int
+  comment   ShortComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+}
+
+model ShortHistory {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  user    User   @relation(fields: [userId], references: [id])
+  videoId String
+  short   Short  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
 }

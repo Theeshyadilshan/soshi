@@ -50,36 +50,33 @@ export default function ShortUploadDialog({
   });
 
   const {
-    videoFile,
-    videoUrl,
-    thumbnailFile,
+    shortFile,
+    shortUrl,
     thumbnailUrl,
     processingLoading,
     uploadStatus,
-    setVideoFile,
+    setshortFile,
     setThumbnailFile,
-    clearVideo,
-    clearThumbnail,
+    clearshort,
     upload,
-    getProcessingVideoDetails,
-    resetVideoProcessing,
-    videoDataLoading,
-    videoTitle,
-    setVideoTitle,
+    getProcessingshortDetails,
+    resetshortProcessing,
+    shortDataLoading,
+    shortTitle,
   } = useShortUploadStore();
   const [open, setOpen] = useState(false);
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const shortRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
   const togglePlayPause = () => {
-    const video = videoRef.current;
-    if (video) {
-      if (video.paused) {
-        video.play();
+    const short = shortRef.current;
+    if (short) {
+      if (short.paused) {
+        short.play();
         setIsPlaying(true);
       } else {
-        video.pause();
+        short.pause();
         setIsPlaying(false);
       }
     }
@@ -87,30 +84,30 @@ export default function ShortUploadDialog({
 
   const [isGeneratingThumbnail, setIsGeneratingThumbnail] = useState(false);
 
-  const generateThumbnail = (videoFile: File): Promise<File | null> => {
+  const generateThumbnail = (shortFile: File): Promise<File | null> => {
   return new Promise((resolve) => {
-    if (!videoFile) {
+    if (!shortFile) {
       resolve(null);
       return;
     }
 
-    const video = document.createElement("video");
-    video.src = URL.createObjectURL(videoFile);
-    video.crossOrigin = "anonymous";
-    video.preload = "metadata";
+    const short = document.createElement("video");
+    short.src = URL.createObjectURL(shortFile);
+    short.crossOrigin = "anonymous";
+    short.preload = "metadata";
 
-    video.onloadedmetadata = () => {
-      video.currentTime = Math.min(1.5, video.duration - 0.1);
+    short.onloadedmetadata = () => {
+      short.currentTime = Math.min(1.5, short.duration - 0.1);
     };
 
-    video.onseeked = () => {
+    short.onseeked = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      canvas.width = short.videoWidth;
+      canvas.height = short.videoHeight;
 
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(short, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(
           (blob) => {
             if (blob) {
@@ -130,43 +127,34 @@ export default function ShortUploadDialog({
       }
     };
 
-    video.onerror = () => {
-      console.error("Error loading video");
+    short.onerror = () => {
+      console.error("Error loading short");
       resolve(null);
     };
   });
 };
 
-
   const { socket } = useSocketIO();
 
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  const shortInputRef = useRef<HTMLInputElement>(null)
 
-  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleshortChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
-    setVideoFile(file);
-    if (videoInputRef.current) {
-      videoInputRef.current.value = "";
-    }
-  };
-
-  const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files ? e.target.files[0] : null;
-    setThumbnailFile(file);
-    if (thumbnailInputRef.current) {
-      thumbnailInputRef.current.value = "";
+    setshortFile(file);
+    if (shortInputRef.current) {
+      shortInputRef.current.value = "";
     }
   };
 
   const onSubmit = async (data: ShortFormData) => {
     const formData = new FormData();
     formData.append("description", data.description);
-    if (videoFile) {
-      formData.append("file", videoFile);
-      const thumbnail=await generateThumbnail(videoFile)
+    if (shortFile) {
+      formData.append("file", shortFile);
+      const thumbnail=await generateThumbnail(shortFile)
       if (thumbnail) {
       formData.append("thumbnail", thumbnail);
+      setThumbnailFile(thumbnail)
     }
     }
     await upload(formData);
@@ -174,33 +162,33 @@ export default function ShortUploadDialog({
 
   useEffect(() => {
     if (socket)
-      socket.on("video-process", (data: any) => {
-        resetVideoProcessing();
+      socket.on("short-process", (data: any) => {
+        resetshortProcessing();
         reset();
       });
   }, [socket]);
 
   useEffect(() => {
-    getProcessingVideoDetails();
+    getProcessingshortDetails();
   }, []);
 
   let content;
 
-  if (videoDataLoading) {
+  if (shortDataLoading) {
     content = <span>loading</span>;
   } else if (processingLoading) {
     content = (
       <div>
-        <h2 className="text-lg font-bold my-2 ml-1">{videoTitle}</h2>
+        <h2 className="text-lg font-bold my-2 ml-1">{shortTitle}</h2>
         <div className="relative">
-          <div>
+          <div className="w-[230px] h-[300px] bg-black mx-auto flex items-center">
             <img
               src={thumbnailUrl!}
               alt="Thumbnail preview"
-              className="w-full h-[230px] object-cover rounded-lg"
+              className=" object-contain rounded-lg"
             />
           </div>
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-800/30 rounded-lg">
+          <div className="absolute inset-0 flex left-1/2 -translate-x-1/2 items-center justify-center w-[230px] h-[300px] bg-gray-800/30 rounded-lg">
             <span className="text-white text-lg font-semibold">
               Processing...
             </span>
@@ -235,7 +223,7 @@ export default function ShortUploadDialog({
           </div>
 
           <div className="mx-5 mt-3">
-            {videoFile && videoUrl ? (
+            {shortFile && shortUrl ? (
               <div
                 className="mt-3 relative w-[230px] h-[300px] bg-black flex items-center mx-auto cursor-pointer"
                 onClick={togglePlayPause}
@@ -243,16 +231,16 @@ export default function ShortUploadDialog({
                 <IoIosCloseCircle
                   className="absolute -top-3 -right-3 text-red-500 cursor-pointer bg-white rounded-full"
                   size={25}
-                  onClick={clearVideo}
+                  onClick={clearshort}
                 />
                 <video
-                  ref={videoRef}
+                  ref={shortRef}
                   width="100%"
-                  key={videoUrl}
+                  key={shortUrl}
                   onEnded={() => setIsPlaying(false)}
                 >
-                  <source src={videoUrl} type={videoFile.type} />
-                  Your browser does not support the video tag.
+                  <source src={shortUrl} type={shortFile.type} />
+                  Your browser does not support the short tag.
                 </video>
                 <div className="absolute inset-0 flex items-center justify-center text-white z-10 pointer-events-none">
                   {isPlaying ? (
@@ -264,18 +252,18 @@ export default function ShortUploadDialog({
               </div>
             ) : (
               <label
-                id="video"
+                id="short"
                 className="cursor-pointer border border-dashed border-slate-400 rounded-lg bg-slate-300 flex items-center mb-2 justify-center w-[230px] h-[300px] mx-auto"
               >
                 <UploadCloudIcon className="mr-2" />
                 <h5 className="text-[10px]">Upload Short</h5>
                 <input
-                  id="video"
+                  id="short"
                   type="file"
-                  accept="video/*"
+                  accept="short/*"
                   className="hidden"
-                  onChange={handleVideoChange}
-                  ref={videoInputRef}
+                  onChange={handleshortChange}
+                  ref={shortInputRef}
                 />
               </label>
             )}

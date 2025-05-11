@@ -8,13 +8,9 @@ import { formatError } from "@/lib/utils";
 import axios from "axios";
 import { getServerSession } from "next-auth";
 import { htmlToText } from "html-to-text";
-import {
-  deleteVideoEmbeddingsByVideoId,
-  generateAndStoreVideoEmbedding,
-  searchSimilarVideosForVideo,
-  searchSimilarVideosHomepage,
-  updateVideoEmbedding,
-} from "@/lib/ai";
+import { deleteShortEmbeddingsByVideoId, generateAndStoreShortEmbedding, searchSimilarShortsHomepage, updateShortEmbedding } from "@/lib/ai";
+import { setTimeout } from "timers/promises";
+
 
 interface BunnyCreateResponse {
   guid: string;
@@ -24,29 +20,29 @@ interface UploadResult {
   success: boolean;
   message: string;
 }
-const createVideoId = async (libraryId: string, fileName: string) => {
+const createvideoId = async (libraryId: string, fileName: string) => {
   try {
-    const createResponse = await axios.post<BunnyCreateResponse>(
-      `https://video.bunnycdn.com/library/${libraryId}/videos`,
-      { title: fileName || "Untitled Video" },
-      {
-        headers: {
-          AccessKey: process.env.BUNNY_API_KEY,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    // const createResponse = await axios.post<BunnyCreateResponse>(
+    //   `https://short.bunnycdn.com/library/${libraryId}/shorts`,
+    //   { title: fileName || "Untitled short" },
+    //   {
+    //     headers: {
+    //       AccessKey: process.env.BUNNY_API_KEY,
+    //       "Content-Type": "application/json",
+    //     },
+    //   }
+    // );
 
-    const videoId = createResponse.data.guid;
-    // const videoId = `${Math.random()}`;
+    // const videoId = createResponse.data.guid;
+    const videoId = `${Math.random()}`;
     return videoId;
   } catch (error) {
-    console.error("Error creating video ID:", error);
+    console.error("Error creating short ID:", error);
     throw error;
   }
 };
 
-export async function uploadBunnyVideo(
+export async function uploadBunnyshort(
   formData: FormData,
   libraryId: string,
   videoId: string,
@@ -61,78 +57,76 @@ export async function uploadBunnyVideo(
   const fileBuffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    await axios.put(
-      `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
-      fileBuffer,
-      {
-        headers: {
-          AccessKey: process.env.BUNNY_API_KEY,
-          "Content-Type": "application/octet-stream",
-        },
-      }
-    );
+    // await axios.put(
+    //   `https://short.bunnycdn.com/library/${libraryId}/shorts/${videoId}`,
+    //   fileBuffer,
+    //   {
+    //     headers: {
+    //       AccessKey: process.env.BUNNY_API_KEY,
+    //       "Content-Type": "application/octet-stream",
+    //     },
+    //   }
+    // );
 
-    // await setTimeout(20000);
+    await setTimeout(15000);
 
-    await prisma.video.update({
+    await prisma.short.update({
       where: { videoId },
       data: { isUploading: false },
     });
 
     const socket = await connectSocketWithSession();
 
-    socket.emit("video-process", {
+    socket.emit("short-process", {
       success: true,
       videoId,
       channel: userId,
     });
 
-    return { success: true, message: "Video uploaded successfully" };
+    return { success: true, message: "short uploaded successfully" };
   } catch (error: any) {
     throw error;
   }
 }
 
-export async function uploadVideo(formData: FormData) {
+export async function uploadshort(formData: FormData) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
     return { success: false, error: "User not authenticated" };
   }
-  const title = formData.get("title") as string | null;
   const description = formData.get("description") as string | null;
   const thumbnail = formData.get("thumbnail") as File | null;
 
-  if (!title || !description) {
-    return { success: false, error: "Title and Description are required" };
+  if (!description) {
+    return { success: false, error: "Description are required" };
   }
   try {
-    const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
-    const videoId = await createVideoId(libraryId, title);
+    const libraryId = process.env.BUNNY_short_LIBRARY_ID!;
+    const videoId = await createvideoId(libraryId, description.slice(0,10));
     const thumbnailUrl = await uploadFile(thumbnail!);
-    const text = `Title: ${title} Description : ${htmlToText(description)}`;
+    const text = `Description : ${htmlToText(description)}`;
 
-    const video = await prisma.video.create({
+    const short = await prisma.short.create({
       data: {
         videoId: videoId,
         thumbnail: thumbnailUrl.url!,
         thumbnailKey: thumbnailUrl.key,
-        title,
         description,
         user: {
           connect: { id: Number(session?.user.id) },
         },
       },
     });
-    await generateAndStoreVideoEmbedding(videoId, text);
-    uploadBunnyVideo(formData, libraryId, videoId, Number(session?.user.id));
+    await generateAndStoreShortEmbedding(videoId, text);
+    uploadBunnyshort(formData, libraryId, videoId, Number(session?.user.id));
 
-    return { success: true, message: "Video uploaded successfully", video };
+    return { success: true, message: "short uploaded successfully", short };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
 }
-export async function getProcessingVideo() {
+export async function getProcessingshort() {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -140,18 +134,18 @@ export async function getProcessingVideo() {
   }
 
   try {
-    const videos = await prisma.video.findMany({
+    const shorts = await prisma.short.findMany({
       where: {
         userId: Number(session.user.id),
       },
     });
 
-    const processingVideo = videos.find((video) => video.isUploading);
+    const processingshort = shorts.find((short) => short.isUploading);
 
-    if (processingVideo) {
-      return { success: true, video: processingVideo };
+    if (processingshort) {
+      return { success: true, short: processingshort };
     } else {
-      return { success: true, video: null };
+      return { success: true, short: null };
     }
   } catch (error) {
     return {
@@ -159,22 +153,22 @@ export async function getProcessingVideo() {
       error:
         error instanceof Error
           ? error.message
-          : "Failed to fetch processing video",
+          : "Failed to fetch processing short",
     };
   }
 }
 
-export async function getVideos(page: number = 1, limit: number = 20) {
+export async function getshorts(page: number = 1, limit: number = 20) {
   const session = await getServerSession(authOptions);
   const skip = (page - 1) * limit;
 
   try {
-    // Get total video count for pagination metadata
-    const totalVideos = await prisma.video.count();
+    // Get total short count for pagination metadata
+    const totalshorts = await prisma.short.count();
 
     // If user is not logged in
     if (!session?.user) {
-      const videos = await prisma.video.findMany({
+      const shorts = await prisma.short.findMany({
         include: {
           user: {
             select: {
@@ -187,17 +181,17 @@ export async function getVideos(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, videos, page, total: totalVideos };
+      return { success: true, shorts, page, total: totalshorts };
     }
 
     // Logged-in user
     const historyRes = await retrieveUnique();
     if (
       !historyRes.success ||
-      !Array.isArray(historyRes.uniqueLast4WithVideo) ||
-      historyRes.uniqueLast4WithVideo.length === 0
+      !Array.isArray(historyRes.uniqueLast4Withshort) ||
+      historyRes.uniqueLast4Withshort.length === 0
     ) {
-      const videos = await prisma.video.findMany({
+      const shorts = await prisma.short.findMany({
         include: {
           user: {
             select: {
@@ -210,27 +204,27 @@ export async function getVideos(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, videos, page, total: totalVideos };
+      return { success: true, shorts, page, total: totalshorts };
     }
 
-    const fullText = historyRes.uniqueLast4WithVideo
+    const fullText = historyRes.uniqueLast4Withshort
       .map(
-        (video) =>
-          `Title: ${video.title} Description: ${htmlToText(
-            video.description
+        (short) =>
+          `Description: ${htmlToText(
+            short.description
           )} \n`
       )
       .join("");
 
-    const similarVideos = await searchSimilarVideosHomepage(
+    const similarshorts = await searchSimilarShortsHomepage(
       fullText,
       limit,
       page
     );
 
-    const similarIds = similarVideos.results.map((v) => v.videoid);
+    const similarIds = similarshorts.results.map((v) => v.videoid);
 
-    const videos = await prisma.video.findMany({
+    const shorts = await prisma.short.findMany({
       where: {
         videoId: { in: similarIds },
       },
@@ -244,27 +238,27 @@ export async function getVideos(page: number = 1, limit: number = 20) {
       },
     });
 
-    const videoMap = new Map(videos.map((video) => [video.videoId, video]));
-    const orderedVideos = similarIds
-      .map((id) => videoMap.get(id))
-      .filter((video) => video !== undefined);
+    const shortMap = new Map(shorts.map((short) => [short.videoId, short]));
+    const orderedshorts = similarIds
+      .map((id) => shortMap.get(id))
+      .filter((short) => short !== undefined);
 
     return {
       success: true,
-      videos: orderedVideos,
-      totalItems: similarVideos.totalItems,
-      totalPages: similarVideos.totalPages,
-      currentPage: similarVideos.currentPage,
+      shorts: orderedshorts,
+      totalItems: similarshorts.totalItems,
+      totalPages: similarshorts.totalPages,
+      currentPage: similarshorts.currentPage,
     };
   } catch (error) {
-    console.error("Failed to fetch videos:", error);
-    return { success: false, error: "Failed to fetch videos" };
+    console.error("Failed to fetch shorts:", error);
+    return { success: false, error: "Failed to fetch shorts" };
   }
 }
 
-export async function getVideoById(videoId: string) {
+export async function getshortById(videoId: string) {
   try {
-    const video = await prisma.video.findFirstOrThrow({
+    const short = await prisma.short.findFirstOrThrow({
       where: { videoId },
       include: {
         user: {
@@ -276,37 +270,37 @@ export async function getVideoById(videoId: string) {
       },
     });
 
-    return { success: true, video };
+    return { success: true, short };
   } catch (error) {
-    return { success: false, error: "Failed to fetch videos" };
+    return { success: false, error: "Failed to fetch shorts" };
   }
 }
-export async function addAViewVideoById(videoId: string) {
+export async function addAViewshortById(videoId: string) {
   try {
-    const video = await prisma.video.update({
+    const short = await prisma.short.update({
       where: { videoId },
       data: {
         views: { increment: 1 },
       },
     });
 
-    return { success: true, video };
+    return { success: true, short };
   } catch (error) {
-    console.error("Failed to increment video views:", error);
-    return { success: false, error: "Failed to increment video views" };
+    console.error("Failed to increment short views:", error);
+    return { success: false, error: "Failed to increment short views" };
   }
 }
-export async function getLikesAndDislikesVideoById(videoId: string) {
+export async function getLikesAndDislikesshortById(videoId: string) {
   try {
-    const likes = await prisma.videoLike.findMany({ where: { videoId } });
-    const disLikes = await prisma.videoDisLike.findMany({ where: { videoId } });
+    const likes = await prisma.shortLike.findMany({ where: { videoId } });
+    const disLikes = await prisma.shortDisLike.findMany({ where: { videoId } });
     return { success: true, data: { likes, disLikes } };
   } catch (error) {
     return { success: false, error: "Failed to get likes and dislikes" };
   }
 }
 
-export const toggleVideoLike = async (videoId: string) => {
+export const toggleshortLike = async (videoId: string) => {
   try {
     const session = await getServerSession(authOptions);
 
@@ -316,27 +310,27 @@ export const toggleVideoLike = async (videoId: string) => {
 
     const userId = +session.user.id;
 
-    const existingLike = await prisma.videoLike.findUnique({
+    const existingLike = await prisma.shortLike.findUnique({
       where: {
         videoId_userId: { videoId, userId },
       },
     });
 
     if (existingLike) {
-      await prisma.videoLike.delete({
+      await prisma.shortLike.delete({
         where: {
           id: existingLike.id,
         },
       });
     } else {
-      await prisma.videoDisLike.deleteMany({
+      await prisma.shortDisLike.deleteMany({
         where: {
           videoId,
           userId,
         },
       });
 
-      await prisma.videoLike.create({
+      await prisma.shortLike.create({
         data: {
           videoId,
           userId,
@@ -349,7 +343,7 @@ export const toggleVideoLike = async (videoId: string) => {
     return { success: false, error: formatError(error) };
   }
 };
-export const toggleVideoDisLike = async (videoId: string) => {
+export const toggleshortDisLike = async (videoId: string) => {
   try {
     const session = await getServerSession(authOptions);
 
@@ -359,27 +353,27 @@ export const toggleVideoDisLike = async (videoId: string) => {
 
     const userId = +session.user.id;
 
-    const existingDisLike = await prisma.videoDisLike.findUnique({
+    const existingDisLike = await prisma.shortDisLike.findUnique({
       where: {
         videoId_userId: { videoId, userId },
       },
     });
 
     if (existingDisLike) {
-      await prisma.videoDisLike.delete({
+      await prisma.shortDisLike.delete({
         where: {
           id: existingDisLike.id,
         },
       });
     } else {
-      await prisma.videoLike.deleteMany({
+      await prisma.shortLike.deleteMany({
         where: {
           videoId,
           userId,
         },
       });
 
-      await prisma.videoDisLike.create({
+      await prisma.shortDisLike.create({
         data: {
           videoId,
           userId,
@@ -392,7 +386,7 @@ export const toggleVideoDisLike = async (videoId: string) => {
     return { success: false, error: formatError(error) };
   }
 };
-export const createVideoComment = async (videoId: string, comment: string) => {
+export const createshortComment = async (videoId: string, comment: string) => {
   try {
     const session = await getServerSession(authOptions);
 
@@ -402,7 +396,7 @@ export const createVideoComment = async (videoId: string, comment: string) => {
 
     const userId = +session.user.id;
 
-    const videoComment = await prisma.videoComment.create({
+    const shortComment = await prisma.shortComment.create({
       data: {
         comment,
         userId,
@@ -421,19 +415,19 @@ export const createVideoComment = async (videoId: string, comment: string) => {
       },
     });
 
-    return { success: true, videoComment };
+    return { success: true, shortComment };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
 };
 
-export const getVideoComments = async (
+export const getshortComments = async (
   videoId: string,
   skip = 0,
   take = 10
 ) => {
   try {
-    const comments = await prisma.videoComment.findMany({
+    const comments = await prisma.shortComment.findMany({
       where: {
         videoId,
       },
@@ -455,7 +449,7 @@ export const getVideoComments = async (
       take,
     });
 
-    const totalComments = await prisma.videoComment.count({
+    const totalComments = await prisma.shortComment.count({
       where: { videoId },
     });
 
@@ -465,7 +459,7 @@ export const getVideoComments = async (
   }
 };
 
-export const toggleVideoCommentLike = async (commentId: number) => {
+export const toggleshortCommentLike = async (commentId: number) => {
   try {
     const session = await getServerSession(authOptions);
 
@@ -475,7 +469,7 @@ export const toggleVideoCommentLike = async (commentId: number) => {
 
     const userId = +session.user.id;
 
-    const existingLike = await prisma.videoCommentLike.findFirst({
+    const existingLike = await prisma.shortCommentLike.findFirst({
       where: {
         userId,
         commentId,
@@ -483,13 +477,13 @@ export const toggleVideoCommentLike = async (commentId: number) => {
     });
 
     if (existingLike) {
-      await prisma.videoCommentLike.delete({
+      await prisma.shortCommentLike.delete({
         where: { id: existingLike.id },
       });
 
       return { success: true, message: "Like removed." };
     } else {
-      await prisma.videoCommentLike.create({
+      await prisma.shortCommentLike.create({
         data: {
           userId,
           commentId,
@@ -502,7 +496,7 @@ export const toggleVideoCommentLike = async (commentId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
-export const deleteVideoComment = async (commentId: number) => {
+export const deleteshortComment = async (commentId: number) => {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -513,7 +507,7 @@ export const deleteVideoComment = async (commentId: number) => {
   const isAdmin = session.user.isAdmin;
 
   try {
-    const comment = await prisma.videoComment.findUnique({
+    const comment = await prisma.shortComment.findUnique({
       where: { id: commentId },
     });
 
@@ -525,7 +519,7 @@ export const deleteVideoComment = async (commentId: number) => {
       return { success: false, error: "Not authorized to delete this comment" };
     }
 
-    const deletedComment = await prisma.videoComment.delete({
+    const deletedComment = await prisma.shortComment.delete({
       where: {
         id: commentId,
       },
@@ -537,7 +531,7 @@ export const deleteVideoComment = async (commentId: number) => {
   }
 };
 
-export const addVideoCommentReply = async (
+export const addshortCommentReply = async (
   commentId: number,
   reply: string
 ) => {
@@ -554,7 +548,7 @@ export const addVideoCommentReply = async (
       return { success: false, error: "Reply content cannot be empty." };
     }
 
-    const newReply = await prisma.videoCommentReply.create({
+    const newReply = await prisma.shortCommentReply.create({
       data: {
         commentId,
         userId,
@@ -578,13 +572,13 @@ export const addVideoCommentReply = async (
   }
 };
 
-export const getVideoCommentReplies = async (
+export const getshortCommentReplies = async (
   commentId: number,
   skip: number,
   take: number
 ) => {
   try {
-    const replies = await prisma.videoCommentReply.findMany({
+    const replies = await prisma.shortCommentReply.findMany({
       where: {
         commentId,
       },
@@ -611,7 +605,7 @@ export const getVideoCommentReplies = async (
   }
 };
 
-export const deleteVideoCommentReply = async (replyId: number) => {
+export const deleteshortCommentReply = async (replyId: number) => {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -622,7 +616,7 @@ export const deleteVideoCommentReply = async (replyId: number) => {
   const isAdmin = session.user.isAdmin;
 
   try {
-    const reply = await prisma.videoCommentReply.findUnique({
+    const reply = await prisma.shortCommentReply.findUnique({
       where: { id: replyId },
     });
 
@@ -634,7 +628,7 @@ export const deleteVideoCommentReply = async (replyId: number) => {
       return { success: false, error: "Not authorized to delete this reply" };
     }
 
-    const deletedReply = await prisma.videoCommentReply.delete({
+    const deletedReply = await prisma.shortCommentReply.delete({
       where: {
         id: replyId,
         userId: reply.userId,
@@ -647,44 +641,7 @@ export const deleteVideoCommentReply = async (replyId: number) => {
   }
 };
 
-export const getVideoRecommendationsForVideo = async (videoId: string) => {
-  try {
-    const video = await prisma.video.findUniqueOrThrow({
-      where: { videoId },
-    });
-    const text = `Title: ${video.title} Description : ${htmlToText(
-      video.description
-    )}`;
-    const res = await searchSimilarVideosForVideo(text, 15, videoId);
-    const videoIds = res.map((emb) => emb.videoid);
-    const recommendedVideos = await prisma.video.findMany({
-      where: {
-        videoId: {
-          in: videoIds,
-        },
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
-            image: true,
-          },
-        },
-      },
-    });
-    const videoMap = new Map(
-      recommendedVideos.map((video) => [video.videoId, video])
-    );
-    const orderedVideos = videoIds
-      .map((id) => videoMap.get(id))
-      .filter((video) => video !== undefined);
-    return { success: true, recommendedVideos: orderedVideos };
-  } catch (error) {
-    return { success: false, error: formatError(error) };
-  }
-};
-
-export async function createVideoHistory(videoId: string) {
+export async function createshortHistory(videoId: string) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -693,7 +650,7 @@ export async function createVideoHistory(videoId: string) {
 
   const userId = +session.user.id;
   try {
-    const history = await prisma.videoHistory.create({
+    const history = await prisma.shortHistory.create({
       data: {
         userId,
         videoId,
@@ -713,20 +670,19 @@ export const retrieveUnique = async () => {
 
   const userId = +session.user.id;
   try {
-    const uniqueLast4WithVideo: any[] = await prisma.$queryRawUnsafe(
+    const uniqueLast4Withshort: any[] = await prisma.$queryRawUnsafe(
       `
       WITH ranked_history AS (
         SELECT 
           vh.*, 
-          v."title", 
           v."description", 
-          v."videoId" AS "videoVideoId", 
+          v."videoId" AS "shortvideoId", 
           v."thumbnail", 
           v."views", 
           v."createdAt",
           ROW_NUMBER() OVER (PARTITION BY vh."videoId" ORDER BY vh.id DESC) AS rn
-        FROM "VideoHistory" vh
-        JOIN "Video" v ON vh."videoId" = v."videoId"
+        FROM "shortHistory" vh
+        JOIN "short" v ON vh."videoId" = v."videoId"
         WHERE vh."userId" = $1
       )
       SELECT * FROM ranked_history
@@ -737,13 +693,13 @@ export const retrieveUnique = async () => {
       userId
     );
 
-    return { success: true, uniqueLast4WithVideo };
+    return { success: true, uniqueLast4Withshort };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
 };
 
-export async function deleteVideo(videoId: string) {
+export async function deleteshort(videoId: string) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -751,33 +707,33 @@ export async function deleteVideo(videoId: string) {
   }
 
   try {
-    const video = await prisma.video.findUnique({
+    const short = await prisma.short.findUnique({
       where: { videoId },
     });
 
-    if (!video) {
-      return { success: false, error: "Video not found" };
+    if (!short) {
+      return { success: false, error: "short not found" };
     }
 
-    const isOwner = video.userId === Number(session.user.id);
+    const isOwner = short.userId === Number(session.user.id);
     const isAdmin = session.user.isAdmin === true;
 
     if (!isOwner && !isAdmin) {
-      return { success: false, error: "Unauthorized to delete this video" };
+      return { success: false, error: "Unauthorized to delete this short" };
     }
 
-    await prisma.video.delete({
+    await prisma.short.delete({
       where: { videoId },
     });
-    await deleteVideoEmbeddingsByVideoId(videoId);
-    if (video.thumbnailKey) await deleteFile(video.thumbnailKey);
+    await deleteShortEmbeddingsByVideoId(videoId);
+    if (short.thumbnailKey) await deleteFile(short.thumbnailKey);
     return { success: true };
   } catch (error) {
-    console.error("Failed to delete video:", error);
-    return { success: false, error: "Failed to delete video" };
+    console.error("Failed to delete short:", error);
+    return { success: false, error: "Failed to delete short" };
   }
 }
-export async function updateVideo(videoId: string, formData: FormData) {
+export async function updateshort(videoId: string, formData: FormData) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -785,54 +741,52 @@ export async function updateVideo(videoId: string, formData: FormData) {
   }
 
   try {
-    const video = await prisma.video.findUnique({
+    const short = await prisma.short.findUnique({
       where: { videoId },
     });
 
-    if (!video) {
-      return { success: false, error: "Video not found" };
+    if (!short) {
+      return { success: false, error: "short not found" };
     }
 
-    const isOwner = video.userId === Number(session.user.id);
+    const isOwner = short.userId === Number(session.user.id);
     const isAdmin = session.user.isAdmin === true;
 
     if (!isOwner && !isAdmin) {
-      return { success: false, error: "Unauthorized to update this video" };
+      return { success: false, error: "Unauthorized to update this short" };
     }
 
-    const title = formData.get("title") as string | null;
     const description = formData.get("description") as string | null;
     const thumbnail = formData.get("thumbnail") as File | null;
 
-    let newThumbnailKey: string | null = video.thumbnailKey;
-    let newThumbnailUrl: string | null = video.thumbnail;
+    let newThumbnailKey: string | null = short.thumbnailKey;
+    let newThumbnailUrl: string | null = short.thumbnail;
     if (thumbnail) {
       const { key, url } = await uploadFile(thumbnail);
       newThumbnailKey = key as string;
       newThumbnailUrl = url as string;
 
-      if (video.thumbnailKey) {
-        await deleteFile(video.thumbnailKey);
+      if (short.thumbnailKey) {
+        await deleteFile(short.thumbnailKey);
       }
     }
-    if (title && description) {
-      const text = `Title: ${title} Description : ${htmlToText(description)}`;
-      await updateVideoEmbedding(videoId, text);
+    if (description) {
+      const text = `Description : ${htmlToText(description)}`;
+      await updateShortEmbedding(videoId, text);
     }
 
-    const updatedVideo = await prisma.video.update({
+    const updatedshort = await prisma.short.update({
       where: { videoId },
       data: {
-        title: title ?? video.title,
-        description: description ?? video.description,
+        description: description ?? short.description,
         thumbnailKey: newThumbnailKey,
         thumbnail: newThumbnailUrl,
       },
     });
 
-    return { success: true, updatedVideo };
+    return { success: true, updatedshort };
   } catch (error) {
-    console.error("Failed to update video:", error);
-    return { success: false, error: "Failed to update video" };
+    console.error("Failed to update short:", error);
+    return { success: false, error: "Failed to update short" };
   }
 }

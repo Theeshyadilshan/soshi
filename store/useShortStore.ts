@@ -1,18 +1,17 @@
 import { create } from "zustand";
 import {
-  deleteVideo,
-  getLikesAndDislikesVideoById,
-  getProcessingVideo,
-  getVideoRecommendationsForVideo,
-  getVideos,
-  toggleVideoDisLike,
-  toggleVideoLike,
-  updateVideo,
-  uploadVideo,
+  deleteshort,
+  getLikesAndDislikesshortById,
+  getProcessingshort,
+  getshorts,
+  toggleshortDisLike,
+  toggleshortLike,
+  updateshort,
+  uploadshort,
 } from "@/actions/short";
 import { Prisma } from "@prisma/client";
 
-type VideoWithUser = Prisma.VideoGetPayload<{
+type shortWithUser = Prisma.ShortGetPayload<{
   include: {
     user: {
       select: {
@@ -22,89 +21,88 @@ type VideoWithUser = Prisma.VideoGetPayload<{
     };
   };
 }>;
-interface VideoLikeDislike {
+interface shortLikeDislike {
   id: number;
   videoId: string;
   userId: number;
 }
 
 interface ShortUploadState {
-  videoFile: File | null;
-  videoUrl: string | null;
+  shortFile: File | null;
+  shortUrl: string | null;
   thumbnailFile: File | null;
   thumbnailUrl: string | null;
-  videoTitle: string | null;
+  shortTitle: string | null;
   processingLoading: boolean;
-  videoDataLoading: boolean;
+  shortDataLoading: boolean;
   uploadStatus: string | null;
-  setVideoFile: (file: File | null) => void;
+  setshortFile: (file: File | null) => void;
   setThumbnailFile: (file: File | null) => void;
-  clearVideo: () => void;
-  clearVideos: () => void;
+  clearshort: () => void;
+  clearshorts: () => void;
   clearThumbnail: () => void;
   upload: (formData: FormData) => Promise<void>;
-  getProcessingVideoDetails: () => Promise<void>;
-  resetVideoProcessing: () => void;
-  setVideoTitle: (title: string) => void;
-  videos: VideoWithUser[];
-  fetchVideos: (page: number, limit: number) => Promise<void>;
+  getProcessingshortDetails: () => Promise<void>;
+  resetshortProcessing: () => void;
+  setshortTitle: (title: string) => void;
+  shorts: shortWithUser[];
+  fetchshorts: (page: number, limit: number) => Promise<void>;
   totalItems: number | null;
   totalPages: number | null;
   currentPage: number;
-  getVideoLikesAndDisLikes: (videoId: string) => Promise<void>;
-  videoLikes: VideoLikeDislike[];
-  videoDisLikes: VideoLikeDislike[];
-  videoLikeDislikesLoading: boolean;
+  getshortLikesAndDisLikes: (videoId: string) => Promise<void>;
+  shortLikes: shortLikeDislike[];
+  shortDisLikes: shortLikeDislike[];
+  shortLikeDislikesLoading: boolean;
   toggleLike: (videoId: string, userId: number) => Promise<void>;
   toggleDisLike: (videoId: string, userId: number) => Promise<void>;
-  videoRecommendations: VideoWithUser[];
-  videoRecommendationsLoading: boolean;
-  fetchVideoRecommendations: (videoId: string) => Promise<void>;
-  deleteVideo: (videoId: string) => Promise<void>;
-  updateVideoLoading: boolean;
-  updateVideo: (videoId: string, formData: FormData) => Promise<void>;
+  shortRecommendations: shortWithUser[];
+  shortRecommendationsLoading: boolean;
+  deleteshort: (videoId: string) => Promise<void>;
+  updateshortLoading: boolean;
+  updateshort: (videoId: string, formData: FormData) => Promise<void>;
 }
 
 export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
   totalItems: null,
   totalPages: null,
   currentPage: 0,
-  updateVideoLoading: false,
-  videoFile: null,
-  videoUrl: null,
-  videoTitle: null,
+  updateshortLoading: false,
+  shortFile: null,
+  shortUrl: null,
+  shortTitle: null,
   thumbnailFile: null,
   thumbnailUrl: null,
   processingLoading: false,
-  videoDataLoading: false,
+  shortDataLoading: false,
   uploadStatus: null,
-  videoLikeDislikesLoading: false,
-  videoRecommendationsLoading: false,
-  videoRecommendations: [],
-  videos: [],
-  videoLikes: [],
-  videoDisLikes: [],
-  fetchVideos: async (page, limit) => {
-    set({ videoDataLoading: true });
-    const res = await getVideos(page, limit);
-    if (res.success && res.videos) {
+  shortLikeDislikesLoading: false,
+  shortRecommendationsLoading: false,
+  shortRecommendations: [],
+  shorts: [],
+  shortLikes: [],
+  shortDisLikes: [],
+  fetchshorts: async (page, limit) => {
+    set({ shortDataLoading: true });
+    const res = await getshorts(page, limit);
+    if (res.success && res.shorts) {
       set((prev) => ({
         totalItems: res.totalItems,
         totalPages: res.totalPages,
         currentPage: res.currentPage,
-        videos: page === 1 ? res.videos : [...prev.videos, ...res.videos],
+        shorts: page === 1 ? res.shorts : [...prev.shorts, ...res.shorts],
       }));
     }
-    set({ videoDataLoading: false });
+    set({ shortDataLoading: false });
   },
-  setVideoFile: (file) => {
-    const { videoUrl } = get();
-    if (videoUrl) {
-      URL.revokeObjectURL(videoUrl);
+  setshortFile: (file) => {
+    const { shortUrl } = get();
+    if (shortUrl) {
+      URL.revokeObjectURL(shortUrl);
     }
     set({
-      videoFile: file,
-      videoUrl: file ? URL.createObjectURL(file) : null,
+      shortFile: file,
+      shortUrl: file ? URL.createObjectURL(file) : null,
       uploadStatus: null,
     });
   },
@@ -120,12 +118,12 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
     });
   },
 
-  clearVideo: () => {
-    const { videoUrl } = get();
-    if (videoUrl) {
-      URL.revokeObjectURL(videoUrl);
+  clearshort: () => {
+    const { shortUrl } = get();
+    if (shortUrl) {
+      URL.revokeObjectURL(shortUrl);
     }
-    set({ videoFile: null, videoUrl: null, uploadStatus: null });
+    set({ shortFile: null, shortUrl: null, uploadStatus: null });
   },
 
   clearThumbnail: () => {
@@ -137,16 +135,16 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
   },
 
   upload: async (formData: FormData) => {
-    const { videoFile } = get();
-    if (!videoFile) {
-      set({ uploadStatus: "No video file selected" });
+    const { shortFile } = get();
+    if (!shortFile) {
+      set({ uploadStatus: "No short file selected" });
       return;
     }
 
     set({ processingLoading: true, uploadStatus: null });
 
     try {
-      const response = await uploadVideo(formData);
+      const response = await uploadshort(formData);
       if (!response.success) {
         set({ uploadStatus: `Error: ${response.error || "Unknown error"}` });
       }
@@ -158,159 +156,149 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
       });
     }
   },
-  getProcessingVideoDetails: async () => {
-    const videoRes = await getProcessingVideo();
+  getProcessingshortDetails: async () => {
+    const shortRes = await getProcessingshort();
     set({
-      videoDataLoading: false,
+      shortDataLoading: false,
     });
-    if (videoRes.video) {
+    if (shortRes.short) {
       set({
-        thumbnailUrl: videoRes.video.thumbnail,
-        videoTitle: videoRes.video.title,
-        processingLoading: videoRes.video.isUploading,
+        thumbnailUrl: shortRes.short.thumbnail,
+        processingLoading: shortRes.short.isUploading,
       });
     }
   },
-  resetVideoProcessing: () => {
+  resetshortProcessing: () => {
     set({
       processingLoading: false,
-      videoFile: null,
-      videoUrl: null,
+      shortFile: null,
+      shortUrl: null,
       thumbnailFile: null,
       thumbnailUrl: null,
-      videoTitle: null,
+      shortTitle: null,
     });
   },
-  setVideoTitle: (title) => {
-    set({ videoTitle: title });
+  setshortTitle: (title) => {
+    set({ shortTitle: title });
   },
-  getVideoLikesAndDisLikes: async (videoId) => {
-    set({ videoLikeDislikesLoading: true });
-    const res = await getLikesAndDislikesVideoById(videoId);
+  getshortLikesAndDisLikes: async (videoId) => {
+    set({ shortLikeDislikesLoading: true });
+    const res = await getLikesAndDislikesshortById(videoId);
     if (res.success) {
-      set({ videoLikes: res.data?.likes, videoDisLikes: res.data?.disLikes });
+      set({ shortLikes: res.data?.likes, shortDisLikes: res.data?.disLikes });
     }
-    set({ videoLikeDislikesLoading: false });
+    set({ shortLikeDislikesLoading: false });
   },
   toggleLike: async (videoId, userId) => {
-    const { videoLikes, videoDisLikes } = get();
+    const { shortLikes, shortDisLikes } = get();
 
-    const isLiked = videoLikes.some(
+    const isLiked = shortLikes.some(
       (like) => like.userId === userId && like.videoId === videoId
     );
-    const isDisLiked = videoDisLikes.some(
+    const isDisLiked = shortDisLikes.some(
       (dis) => dis.userId === userId && dis.videoId === videoId
     );
 
     if (isLiked) {
       set({
-        videoLikes: videoLikes.filter(
+        shortLikes: shortLikes.filter(
           (like) => !(like.userId === userId && like.videoId === videoId)
         ),
       });
     } else {
       if (isDisLiked) {
         set({
-          videoDisLikes: videoDisLikes.filter(
+          shortDisLikes: shortDisLikes.filter(
             (dis) => !(dis.userId === userId && dis.videoId === videoId)
           ),
         });
       }
-      set({ videoLikes: [...videoLikes, { id: Date.now(), videoId, userId }] });
+      set({ shortLikes: [...shortLikes, { id: Date.now(), videoId, userId }] });
     }
 
-    const res = await toggleVideoLike(videoId);
+    const res = await toggleshortLike(videoId);
 
     if (!res.success) {
-      await get().getVideoLikesAndDisLikes(videoId);
+      await get().getshortLikesAndDisLikes(videoId);
     }
   },
 
   toggleDisLike: async (videoId, userId) => {
-    const { videoLikes, videoDisLikes } = get();
+    const { shortLikes, shortDisLikes } = get();
 
-    const isDisLiked = videoDisLikes.some(
+    const isDisLiked = shortDisLikes.some(
       (dis) => dis.userId === userId && dis.videoId === videoId
     );
-    const isLiked = videoLikes.some(
+    const isLiked = shortLikes.some(
       (like) => like.userId === userId && like.videoId === videoId
     );
 
     if (isDisLiked) {
       set({
-        videoDisLikes: videoDisLikes.filter(
+        shortDisLikes: shortDisLikes.filter(
           (dis) => !(dis.userId === userId && dis.videoId === videoId)
         ),
       });
     } else {
       if (isLiked) {
         set({
-          videoLikes: videoLikes.filter(
+          shortLikes: shortLikes.filter(
             (like) => !(like.userId === userId && like.videoId === videoId)
           ),
         });
       }
       set({
-        videoDisLikes: [...videoDisLikes, { id: Date.now(), videoId, userId }],
+        shortDisLikes: [...shortDisLikes, { id: Date.now(), videoId, userId }],
       });
     }
 
-    const res = await toggleVideoDisLike(videoId);
+    const res = await toggleshortDisLike(videoId);
 
     if (!res.success) {
-      await get().getVideoLikesAndDisLikes(videoId);
+      await get().getshortLikesAndDisLikes(videoId);
     }
   },
-  fetchVideoRecommendations: async (videoId) => {
-    set({ videoRecommendationsLoading: true });
-    const res = await getVideoRecommendationsForVideo(videoId);
-    if (res.success) {
-      set({ videoRecommendations: res.recommendedVideos });
-    }
-    set({ videoRecommendationsLoading: false });
+  clearshorts: () => {
+    set({ shorts: [] });
   },
-  clearVideos: () => {
-    set({ videos: [] });
-  },
-  deleteVideo: async (videoId: string) => {
-    const { videos } = get();
-    const updatedVideos = videos.filter((video) => video.videoId !== videoId);
-    set({ videos: updatedVideos });
+  deleteshort: async (videoId: string) => {
+    const { shorts } = get();
+    const updatedshorts = shorts.filter((short) => short.videoId !== videoId);
+    set({ shorts: updatedshorts });
 
     try {
-      const res = await deleteVideo(videoId);
+      const res = await deleteshort(videoId);
       if (!res.success) {
-        set({ videos });
+        set({ shorts });
       }
     } catch (error) {
-      set({ videos });
+      set({ shorts });
     }
   },
-  updateVideo: async (videoId: string, formData: FormData) => {
-    set({ updateVideoLoading: true });
+  updateshort: async (videoId: string, formData: FormData) => {
+    set({ updateshortLoading: true });
 
-    const { videos } = get();
+    const { shorts } = get();
 
     try {
-      const res = await updateVideo(videoId, formData);
+      const res = await updateshort(videoId, formData);
 
       if (res.success) {
-        const updatedVideos = videos.map((video) =>
-          video.videoId === videoId
+        const updatedshorts = shorts.map((short) =>
+          short.videoId === videoId
             ? {
-                ...video,
-                title: res.updatedVideo!.title,
-                thumbnail: res.updatedVideo!.thumbnail,
-                description: res.updatedVideo!.description,
+                ...short,
+                thumbnail: res.updatedshort!.thumbnail,
+                description: res.updatedshort!.description,
               }
-            : video
+            : short
         );
-        set({ videos: updatedVideos });
+        set({ shorts: updatedshorts });
       }
     } catch (error) {
-      console.error("Update video failed:", error);
+      console.error("Update short failed:", error);
     } finally {
-      set({ updateVideoLoading: false });
+      set({ updateshortLoading: false });
     }
   },
 }));

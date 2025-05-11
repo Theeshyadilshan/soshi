@@ -140,6 +140,9 @@ app.prepare().then(() => {
         
         socket.to(`channel-${data.channel}`).emit("video-process", data);
       });
+      socket.on("short-process", (data) => {
+        socket.to(`channel-${data.channel}`).emit("short-process", data);
+      });
 
       socket.on("call", (data) => {
         socket.to(`channel-${data.channel}`).emit("call", data.caller);
