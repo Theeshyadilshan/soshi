@@ -1,14 +1,25 @@
 "use client";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import ShortPlayer from "./_components/ShortPlayer";
 import UpButton from "./_components/UpButton";
 import DownButton from "./_components/DownButton";
-import { Carousel, CarouselContent, CarouselItem, CarouselApi } from "@/components/ui/carousel";
-import { useCallback } from "react";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselApi,
+} from "@/components/ui/carousel";
+import { useShortUploadStore } from "@/store/useShortStore";
 
 export default function ShortPage() {
   const [api, setApi] = useState<CarouselApi>();
+  const [page, setPage] = useState(1);
+  const limit = 5;
 
+  const { fetchshorts, shorts, totalPages, shortDataLoading } =
+    useShortUploadStore();
+
+  // Scroll up/down buttons
   const handleUpClick = useCallback(() => {
     if (!api) return;
     api.scrollPrev();
@@ -18,26 +29,49 @@ export default function ShortPage() {
     if (!api) return;
     api.scrollNext();
   }, [api]);
+  console.log(shortDataLoading, page, totalPages);
+
+  // Initial fetch
+  useEffect(() => {
+    fetchshorts(page, limit);
+  }, [page]);
+
+  // Load next page on last scroll item
+  useEffect(() => {
+    if (!api) return;
+
+    const handleSelect = () => {
+      const current = api.selectedScrollSnap();
+      const max = api.scrollSnapList().length - 2;
+      if (current === max && (totalPages === null || page < totalPages)) {
+        setPage((prev) => prev + 1);
+      }
+    };
+
+    api.on("select", handleSelect);
+    return () => {
+      api.off("select", handleSelect);
+    };
+  }, [api]);
 
   return (
     <div className="h-[90svh]">
       <Carousel orientation="vertical" setApi={setApi} className="p-0 m-0">
         <CarouselContent className="h-[90svh] p-0 m-0">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <CarouselItem key={index}  className="p-0 m-0">
-              <div
-                key={index}
-                className="flex flex-col items-center justify-center h-[90svh]"
-                // style={{
-                //   background: index % 2 === 0 ? "red" : "green",
-                // }}
-              >
-                <ShortPlayer />
+          {shorts.map((short) => (
+            <CarouselItem key={short.id} className="p-0 m-0">
+              <div className="flex flex-col items-center justify-center h-[90svh]">
+                <ShortPlayer
+                  thumbnail={short.thumbnail}
+                  description={short.description}
+                />
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
       </Carousel>
+
+      {/* Navigation buttons */}
       <div className="fixed right-3 top-[50%] flex flex-col gap-3 max-lg:hidden">
         <UpButton onClick={handleUpClick} />
         <DownButton onClick={handleDownClick} />

@@ -187,7 +187,15 @@ export async function getVideos(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, videos, page, total: totalVideos };
+      const totalPages = Math.ceil(totalVideos / limit);
+
+      return {
+        success: true,
+        videos,
+        totalItems: totalVideos,
+        totalPages,
+        currentPage: page,
+      };
     }
 
     // Logged-in user
@@ -210,7 +218,16 @@ export async function getVideos(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, videos, page, total: totalVideos };
+
+      const totalPages = Math.ceil(totalVideos / limit);
+
+      return {
+        success: true,
+        videos,
+        totalItems: totalVideos,
+        totalPages,
+        currentPage: page,
+      };
     }
 
     const fullText = historyRes.uniqueLast4WithVideo

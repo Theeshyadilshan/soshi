@@ -85,6 +85,8 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
   fetchshorts: async (page, limit) => {
     set({ shortDataLoading: true });
     const res = await getshorts(page, limit);
+    console.log(res);
+    
     if (res.success && res.shorts) {
       set((prev) => ({
         totalItems: res.totalItems,

@@ -181,14 +181,14 @@ export default function ShortUploadDialog({
       <div>
         <h2 className="text-lg font-bold my-2 ml-1">{shortTitle}</h2>
         <div className="relative">
-          <div className="w-[230px] h-[300px] bg-black mx-auto flex items-center">
+          <div className="w-[230px] min-h-[300px] bg-black mx-auto flex items-center">
             <img
               src={thumbnailUrl!}
               alt="Thumbnail preview"
               className=" object-contain rounded-lg"
             />
           </div>
-          <div className="absolute inset-0 flex left-1/2 -translate-x-1/2 items-center justify-center w-[230px] h-[300px] bg-gray-800/30 rounded-lg">
+          <div className="absolute inset-0 flex left-1/2 -translate-x-1/2 items-center justify-center w-[230px] min-h-[300px] bg-gray-800/30 rounded-lg">
             <span className="text-white text-lg font-semibold">
               Processing...
             </span>
@@ -225,7 +225,7 @@ export default function ShortUploadDialog({
           <div className="mx-5 mt-3">
             {shortFile && shortUrl ? (
               <div
-                className="mt-3 relative w-[230px] h-[300px] bg-black flex items-center mx-auto cursor-pointer"
+                className="mt-3 relative w-[230px] min-h-[300px] bg-black flex items-center mx-auto cursor-pointer"
                 onClick={togglePlayPause}
               >
                 <IoIosCloseCircle
@@ -233,7 +233,8 @@ export default function ShortUploadDialog({
                   size={25}
                   onClick={clearshort}
                 />
-                <video
+           
+                  <video
                   ref={shortRef}
                   width="100%"
                   key={shortUrl}
@@ -242,6 +243,8 @@ export default function ShortUploadDialog({
                   <source src={shortUrl} type={shortFile.type} />
                   Your browser does not support the short tag.
                 </video>
+      
+                
                 <div className="absolute inset-0 flex items-center justify-center text-white z-10 pointer-events-none">
                   {isPlaying ? (
                     <IoMdPause size={40} className="opacity-70" />

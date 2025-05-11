@@ -8,9 +8,13 @@ import { formatError } from "@/lib/utils";
 import axios from "axios";
 import { getServerSession } from "next-auth";
 import { htmlToText } from "html-to-text";
-import { deleteShortEmbeddingsByVideoId, generateAndStoreShortEmbedding, searchSimilarShortsHomepage, updateShortEmbedding } from "@/lib/ai";
+import {
+  deleteShortEmbeddingsByVideoId,
+  generateAndStoreShortEmbedding,
+  searchSimilarShortsHomepage,
+  updateShortEmbedding,
+} from "@/lib/ai";
 import { setTimeout } from "timers/promises";
-
 
 interface BunnyCreateResponse {
   guid: string;
@@ -103,7 +107,7 @@ export async function uploadshort(formData: FormData) {
   }
   try {
     const libraryId = process.env.BUNNY_short_LIBRARY_ID!;
-    const videoId = await createvideoId(libraryId, description.slice(0,10));
+    const videoId = await createvideoId(libraryId, description.slice(0, 10));
     const thumbnailUrl = await uploadFile(thumbnail!);
     const text = `Description : ${htmlToText(description)}`;
 
@@ -181,7 +185,15 @@ export async function getshorts(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, shorts, page, total: totalshorts };
+      const totalPages = Math.ceil(totalshorts / limit);
+
+      return {
+        success: true,
+        shorts,
+        totalItems: totalshorts,
+        totalPages,
+        currentPage: page,
+      };
     }
 
     // Logged-in user
@@ -204,16 +216,19 @@ export async function getshorts(page: number = 1, limit: number = 20) {
         skip,
         take: limit,
       });
-      return { success: true, shorts, page, total: totalshorts };
+      const totalPages = Math.ceil(totalshorts / limit);
+
+      return {
+        success: true,
+        shorts,
+        totalItems: totalshorts,
+        totalPages,
+        currentPage: page,
+      };
     }
 
     const fullText = historyRes.uniqueLast4Withshort
-      .map(
-        (short) =>
-          `Description: ${htmlToText(
-            short.description
-          )} \n`
-      )
+      .map((short) => `Description: ${htmlToText(short.description)} \n`)
       .join("");
 
     const similarshorts = await searchSimilarShortsHomepage(
@@ -221,7 +236,6 @@ export async function getshorts(page: number = 1, limit: number = 20) {
       limit,
       page
     );
-
     const similarIds = similarshorts.results.map((v) => v.videoid);
 
     const shorts = await prisma.short.findMany({

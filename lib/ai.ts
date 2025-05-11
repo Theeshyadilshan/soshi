@@ -245,7 +245,7 @@ export async function generateAndStoreShortEmbedding(
   });
 
   const embedding: number[] = await embeddings.embedQuery(content);
-  const id: number = await storeVideoEmbedding(videoid, content, embedding);
+  const id: number = await storeShortEmbedding(videoid, content, embedding);
   console.log(`Stored short embedding with ID: ${id} for short: ${videoid}`);
   return id;
 }
@@ -281,6 +281,9 @@ export async function searchSimilarShortsHomepage(
   `;
   const values = [`[${queryEmbedding.join(",")}]`, limit, offset];
   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
+  console.log('gg');
+  
+  console.log({ totalItems, totalPages, page });
 
   return {
     results: res.rows,
