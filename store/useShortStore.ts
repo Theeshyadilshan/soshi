@@ -19,6 +19,8 @@ type shortWithUser = Prisma.ShortGetPayload<{
         image: true;
       };
     };
+    likes: true;
+    disLikes: true;
   };
 }>;
 interface shortLikeDislike {
@@ -86,7 +88,7 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
     set({ shortDataLoading: true });
     const res = await getshorts(page, limit);
     console.log(res);
-    
+
     if (res.success && res.shorts) {
       set((prev) => ({
         totalItems: res.totalItems,
@@ -191,75 +193,92 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
     }
     set({ shortLikeDislikesLoading: false });
   },
-  toggleLike: async (videoId, userId) => {
-    const { shortLikes, shortDisLikes } = get();
+  toggleLike: async (videoId: string, userId: number) => {
+    const { shorts } = get();
 
-    const isLiked = shortLikes.some(
-      (like) => like.userId === userId && like.videoId === videoId
-    );
-    const isDisLiked = shortDisLikes.some(
-      (dis) => dis.userId === userId && dis.videoId === videoId
-    );
+    const previousShorts = [...shorts];
 
-    if (isLiked) {
-      set({
-        shortLikes: shortLikes.filter(
-          (like) => !(like.userId === userId && like.videoId === videoId)
-        ),
-      });
-    } else {
-      if (isDisLiked) {
-        set({
-          shortDisLikes: shortDisLikes.filter(
-            (dis) => !(dis.userId === userId && dis.videoId === videoId)
-          ),
+    const updatedShorts = shorts.map((short) => {
+      if (short.videoId !== videoId) return short;
+
+      const isLiked = short.likes.some((like) => like.userId === userId);
+      const isDisLiked = short.disLikes.some((dis) => dis.userId === userId);
+
+      let newLikes = [...short.likes];
+      let newDisLikes = [...short.disLikes];
+
+      if (isLiked) {
+        newLikes = newLikes.filter((like) => like.userId !== userId);
+      } else {
+        if (isDisLiked) {
+          newDisLikes = newDisLikes.filter((dis) => dis.userId !== userId);
+        }
+        newLikes.push({
+          id: Date.now(),
+          userId,
+          videoId,
         });
       }
-      set({ shortLikes: [...shortLikes, { id: Date.now(), videoId, userId }] });
-    }
+
+      return {
+        ...short,
+        likes: newLikes,
+        disLikes: newDisLikes,
+      };
+    });
+
+    set({ shorts: updatedShorts });
 
     const res = await toggleshortLike(videoId);
 
     if (!res.success) {
-      await get().getshortLikesAndDisLikes(videoId);
+      set({ shorts: previousShorts });
     }
   },
 
-  toggleDisLike: async (videoId, userId) => {
-    const { shortLikes, shortDisLikes } = get();
+  toggleDisLike: async (videoId: string, userId: number) => {
+    const { shorts } = get();
 
-    const isDisLiked = shortDisLikes.some(
-      (dis) => dis.userId === userId && dis.videoId === videoId
-    );
-    const isLiked = shortLikes.some(
-      (like) => like.userId === userId && like.videoId === videoId
-    );
+    const previousShorts = [...shorts];
 
-    if (isDisLiked) {
-      set({
-        shortDisLikes: shortDisLikes.filter(
-          (dis) => !(dis.userId === userId && dis.videoId === videoId)
-        ),
-      });
-    } else {
-      if (isLiked) {
-        set({
-          shortLikes: shortLikes.filter(
-            (like) => !(like.userId === userId && like.videoId === videoId)
-          ),
+    const updatedShorts = shorts.map((short) => {
+      if (short.videoId !== videoId) return short;
+
+      const isLiked = short.likes.some((like) => like.userId === userId);
+      const isDisLiked = short.disLikes.some((dis) => dis.userId === userId);
+
+      let newLikes = [...short.likes];
+      let newDisLikes = [...short.disLikes];
+
+      if (isDisLiked) {
+        newDisLikes = newDisLikes.filter((dis) => dis.userId !== userId);
+      } else {
+        if (isLiked) {
+          newLikes = newLikes.filter((like) => like.userId !== userId);
+        }
+        newDisLikes.push({
+          id: Date.now(),
+          userId,
+          videoId,
         });
       }
-      set({
-        shortDisLikes: [...shortDisLikes, { id: Date.now(), videoId, userId }],
-      });
-    }
+
+      return {
+        ...short,
+        likes: newLikes,
+        disLikes: newDisLikes,
+      };
+    });
+
+    set({ shorts: updatedShorts });
 
     const res = await toggleshortDisLike(videoId);
 
     if (!res.success) {
-      await get().getshortLikesAndDisLikes(videoId);
+      set({ shorts: previousShorts });
     }
   },
+
   clearshorts: () => {
     set({ shorts: [] });
   },

@@ -180,6 +180,8 @@ export async function getshorts(page: number = 1, limit: number = 20) {
               image: true,
             },
           },
+          likes: true,
+          disLikes: true,
         },
         orderBy: { createdAt: "desc" },
         skip,
@@ -211,6 +213,8 @@ export async function getshorts(page: number = 1, limit: number = 20) {
               image: true,
             },
           },
+          likes: true,
+          disLikes: true,
         },
         orderBy: { createdAt: "desc" },
         skip,
@@ -249,6 +253,8 @@ export async function getshorts(page: number = 1, limit: number = 20) {
             image: true,
           },
         },
+        likes: true,
+        disLikes: true,
       },
     });
 

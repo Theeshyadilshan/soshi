@@ -62,8 +62,11 @@ export default function ShortPage() {
             <CarouselItem key={short.id} className="p-0 m-0">
               <div className="flex flex-col items-center justify-center h-[90svh]">
                 <ShortPlayer
+                  videoId={short.videoId}
                   thumbnail={short.thumbnail}
                   description={short.description}
+                  likes={short.likes}
+                  disLikes={short.disLikes}
                 />
               </div>
             </CarouselItem>
