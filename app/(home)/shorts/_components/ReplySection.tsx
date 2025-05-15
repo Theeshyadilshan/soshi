@@ -4,11 +4,10 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { IoMdSend } from "react-icons/io";
 import { AnimatePresence, motion } from "framer-motion";
-import { addCommentReply } from "@/actions/posts";
-import usePostCommentReplies from "@/hooks/usePostCommentReplies";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ReplyCard from "./ReplyCard";
 import { AnimatedError } from "@/components/AnimatedError";
+import useShortCommentReplies from "@/hooks/useShortCommentReplies";
 
 type ReplyFormData = {
   reply: string;
@@ -30,7 +29,7 @@ export default function ReplySection({
     createCommentReply,
     isFetchingNextPage,
     handleDeleteReply,
-  } = usePostCommentReplies(commentId);
+  } = useShortCommentReplies(commentId);
 
   const {
     register,

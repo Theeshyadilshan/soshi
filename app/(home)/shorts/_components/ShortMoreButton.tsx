@@ -13,26 +13,36 @@ import {
 } from "@/components/ui/alert-dialog";
 import { MdDeleteOutline } from "react-icons/md";
 import { useEffect, useRef, useState } from "react";
+import ShortUpdateDialog from "./ShortUpdateDialog";
+import { useShortUploadStore } from "@/store/useShortStore";
 
-export default function ShortMoreButton() {
+export default function ShortMoreButton({
+  description,
+  videoId,
+}: {
+  description: string;
+  videoId: string;
+}) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
 
+  const { deleteshort } = useShortUploadStore();
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      // Only close the menu if the click is outside both the menu and the button
       if (
-        menuRef.current && 
+        menuRef.current &&
         !menuRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsMenuOpen(false);
       }
     };
-    
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
@@ -41,7 +51,7 @@ export default function ShortMoreButton() {
 
   const handleToggleMenu = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent event bubbling
-    setIsMenuOpen(prev => !prev);
+    setIsMenuOpen((prev) => !prev);
   };
 
   return (
@@ -67,16 +77,16 @@ export default function ShortMoreButton() {
               <button
                 onClick={(e) => {
                   e.stopPropagation(); // Prevent toggle from firing
-                  // setOpen(true);
+                  setOpen(true);
                   setIsMenuOpen(false); // Close menu
                 }}
                 className="w-full text-left px-2 py-1 hover:bg-gray-100 flex items-center gap-1"
               >
                 ✎ Edit
               </button>
-              <AlertDialog open={open} onOpenChange={setOpen}>
+              <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
                 <AlertDialogTrigger asChild>
-                  <button 
+                  <button
                     className="w-full flex gap-1 items-center text-left text-red-500 px-2 py-1 hover:bg-gray-100"
                     onClick={(e) => e.stopPropagation()} // Prevent toggle from firing
                   >
@@ -85,7 +95,9 @@ export default function ShortMoreButton() {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                      Are you absolutely sure?
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                       This action cannot be undone. This will permanently delete
                       your video and remove your data from our servers.
@@ -95,7 +107,7 @@ export default function ShortMoreButton() {
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       className="bg-red-600 hover:bg-red-500"
-                      // onClick={() => deleteVideo(id)}
+                      onClick={() => deleteshort(videoId)}
                     >
                       Continue
                     </AlertDialogAction>
@@ -105,6 +117,17 @@ export default function ShortMoreButton() {
             </motion.div>
           )}
         </AnimatePresence>
+        {open && (
+          <ShortUpdateDialog
+            open={open}
+            onOpenChange={(open) => {
+              setOpen(open);
+              if (!open) setIsMenuOpen(false);
+            }}
+            description={description}
+            videoId={videoId}
+          />
+        )}
       </div>
     </div>
   );

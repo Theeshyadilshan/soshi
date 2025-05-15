@@ -4,19 +4,19 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { commentSchema } from "@/schema/createCommentSchema";
 import { AnimatedError } from "@/components/AnimatedError";
-import usePostComments from "@/hooks/usePostComments";
 import { useEffect } from "react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import CommentCard from "./CommentCard";
+import useshortComments from "@/hooks/useShortComments";
 
 type CommentFormData = {
   comment: string;
 };
 
 const CommentsSection = ({
-  postId,
+  videoId,
 }: {
-  postId: number;
+  videoId: string;
 }) => {
   const {
     createComment,
@@ -27,7 +27,7 @@ const CommentsSection = ({
     fetchNextPage,
     isFetchingNextPage,
     handleDeleteComment,
-  } = usePostComments(postId);
+  } = useshortComments(videoId);
 
   const {
     register,
@@ -39,7 +39,7 @@ const CommentsSection = ({
   });
 
   const onSubmit = (data: CommentFormData) => {
-    createComment.mutate({ postId, comment: data.comment });
+    createComment.mutate({ videoId, comment: data.comment });
   };
   useEffect(() => {
     if (!createComment.isError && createComment.isSuccess) {
@@ -92,8 +92,8 @@ const CommentsSection = ({
                       userName={comment.user.name}
                       comment={comment.comment}
                       createdAt={comment.createdAt}
-                      commentLikes={comment.PostCommentLike}
-                      postId={comment.postId}
+                      commentLikes={comment.likes}
+                      videoId={comment.videoId}
                       commentId={comment.id}
                       deleteComment={handleDeleteComment}
                     />

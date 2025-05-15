@@ -1,3 +1,4 @@
+"use client";
 import {
   Drawer,
   DrawerContent,
@@ -6,21 +7,24 @@ import {
 } from "@/components/ui/drawer";
 import { MdInsertComment } from "react-icons/md";
 import CommentsSection from "./CommentSection";
+import { useState } from "react";
 
-export default function ShortCommentButton() {
+export default function ShortCommentButton({ videoId }: { videoId: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
-    <div className="border border-black rounded-md cursor-pointer max-[450px]:border-white">
-      <Drawer>
-        <DrawerTrigger>
+    <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <DrawerTrigger asChild>
+        <div className="border border-black rounded-md cursor-pointer max-[450px]:border-white">
           <div className="flex items-center justify-center m-3">
             <MdInsertComment size={25} />
           </div>
-        </DrawerTrigger>
-        <DrawerContent className="h-[80vh] px-5 max-sm:px-2">
-          <DrawerTitle />
-          <CommentsSection postId={3} />
-        </DrawerContent>
-      </Drawer>
-    </div>
+        </div>
+      </DrawerTrigger>
+      <DrawerContent className="h-[80vh] px-5 max-sm:px-2">
+        <DrawerTitle />
+        {isOpen && <CommentsSection videoId={videoId} />}
+      </DrawerContent>
+    </Drawer>
   );
 }

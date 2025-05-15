@@ -51,7 +51,7 @@ export default function ShortPlayer({
           className="max-[450px]:w-screen max-[450px]:h-[90svh]"
         />
 
-        <div className="absolute bottom-0 max-w-[305px]">
+        <div className="absolute bottom-0 max-w-[305px] max-h-[509px] overflow-auto scrollbar-none">
           <div className="bg-gradient-to-t from-black/80 to-transparent p-2 rounded-md text-white">
             <div className="text-xs prose mb-2 ml-2">
               <div
@@ -87,8 +87,8 @@ export default function ShortPlayer({
           toggleDisLike={handleToggleDisLike}
           userId={userId ? Number(userId) : null}
         />
-        <ShortCommentButton />
-        <ShortMoreButton />
+        <ShortCommentButton videoId={videoId} />
+        <ShortMoreButton description={description} videoId={videoId} />
       </div>
     </div>
   );

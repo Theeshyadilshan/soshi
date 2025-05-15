@@ -7,15 +7,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import usePostComments from "@/hooks/usePostComments";
 import { formatDateFromNow, PROFILE_IMG } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import ReplySection from "./ReplySection";
 import { useState } from "react";
+import useshortComments from "@/hooks/useShortComments";
 
-interface PostCommentLike {
+interface videoCommentLike {
   id: number;
   userId: number;
   commentId: number;
@@ -27,8 +27,8 @@ interface CommentCardProps {
   comment: string;
   createdAt: Date;
   commentId: number;
-  postId: number;
-  commentLikes: PostCommentLike[];
+  videoId: string;
+  commentLikes: videoCommentLike[];
   deleteComment: (commentId: number) => void;
   commentedUserId: number;
 }
@@ -39,7 +39,7 @@ export default function CommentCard({
   commentId,
   createdAt,
   commentLikes,
-  postId,
+  videoId,
   deleteComment,
   commentedUserId,
 }: CommentCardProps) {
@@ -53,10 +53,10 @@ export default function CommentCard({
 
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 
-  const { toggleCommentLikeMutation } = usePostComments(postId);
+  const { toggleCommentLikeMutation } = useshortComments(videoId);
 
   const handleToggleLike = (commentId: number) => {
-    toggleCommentLikeMutation.mutate({ commentId, postId });
+    toggleCommentLikeMutation.mutate({ commentId, videoId });
   };
   return (
     <div className="mb-3 bg-white p-4  rounded-lg ">

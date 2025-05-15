@@ -309,7 +309,6 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
           short.videoId === videoId
             ? {
                 ...short,
-                thumbnail: res.updatedshort!.thumbnail,
                 description: res.updatedshort!.description,
               }
             : short

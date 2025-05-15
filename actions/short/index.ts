@@ -777,19 +777,8 @@ export async function updateshort(videoId: string, formData: FormData) {
     }
 
     const description = formData.get("description") as string | null;
-    const thumbnail = formData.get("thumbnail") as File | null;
 
-    let newThumbnailKey: string | null = short.thumbnailKey;
-    let newThumbnailUrl: string | null = short.thumbnail;
-    if (thumbnail) {
-      const { key, url } = await uploadFile(thumbnail);
-      newThumbnailKey = key as string;
-      newThumbnailUrl = url as string;
 
-      if (short.thumbnailKey) {
-        await deleteFile(short.thumbnailKey);
-      }
-    }
     if (description) {
       const text = `Description : ${htmlToText(description)}`;
       await updateShortEmbedding(videoId, text);
@@ -799,8 +788,6 @@ export async function updateshort(videoId: string, formData: FormData) {
       where: { videoId },
       data: {
         description: description ?? short.description,
-        thumbnailKey: newThumbnailKey,
-        thumbnail: newThumbnailUrl,
       },
     });
 
