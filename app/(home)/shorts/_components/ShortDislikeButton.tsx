@@ -22,7 +22,7 @@ export default function ShortDislikeButton({
       <div className="m-2">
         <AiFillDislike
           size={25}
-          className={isDisliked ? "text-blue-600" : "text-black"}
+          className={isDisliked ? "text-blue-600" : "text-black max-[450px]:text-white"}
         />
       </div>
       <hr
@@ -30,7 +30,7 @@ export default function ShortDislikeButton({
           isDisliked ? "bg-blue-600" : "bg-black"
         } max-[450px]:bg-white`}
       />
-      <div className={`m-2 ${isDisliked ? "text-blue-600" : "text-black"}`}>
+      <div className={`m-2 ${isDisliked ? "text-blue-600" : "text-black max-[450px]:text-white"}`}>
         <h3>{disLikes.length}</h3>
       </div>
     </div>

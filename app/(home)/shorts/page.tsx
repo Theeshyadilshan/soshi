@@ -18,6 +18,12 @@ export default function ShortPage() {
 
   const { fetchshorts, shorts, totalPages, shortDataLoading } =
     useShortUploadStore();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const togglePaused=()=>{
+    setPaused(prev=>!prev)
+  }
 
   // Scroll up/down buttons
   const handleUpClick = useCallback(() => {
@@ -42,6 +48,8 @@ export default function ShortPage() {
 
     const handleSelect = () => {
       const current = api.selectedScrollSnap();
+      setCurrentIndex(current);
+      setPaused(false)
       const max = api.scrollSnapList().length - 2;
       if (current === max && (totalPages === null || page < totalPages)) {
         setPage((prev) => prev + 1);
@@ -58,7 +66,7 @@ export default function ShortPage() {
     <div className="h-[90svh]">
       <Carousel orientation="vertical" setApi={setApi} className="p-0 m-0">
         <CarouselContent className="h-[90svh] p-0 m-0">
-          {shorts.map((short) => (
+          {shorts.map((short, index) => (
             <CarouselItem key={short.id} className="p-0 m-0">
               <div className="flex flex-col items-center justify-center h-[90svh]">
                 <ShortPlayer
@@ -67,6 +75,8 @@ export default function ShortPage() {
                   description={short.description}
                   likes={short.likes}
                   disLikes={short.disLikes}
+                  playing={paused ? false : index === currentIndex}
+                  togglePaused={togglePaused}
                 />
               </div>
             </CarouselItem>

@@ -1,11 +1,13 @@
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import ShortLikeButton from "./ShortLikeButton";
 import ShortDislikeButton from "./ShortDislikeButton";
 import ShortCommentButton from "./ShortCommentButton";
 import ShortMoreButton from "./ShortMoreButton";
 import { useShortUploadStore } from "@/store/useShortStore";
 import { useSession } from "next-auth/react";
+import ReactPlayer from "react-player";
+import type ReactPlayerType from "react-player";
 
 export type LikeDislike = {
   id: number;
@@ -19,58 +21,177 @@ export default function ShortPlayer({
   likes,
   disLikes,
   videoId,
+  playing,
+  togglePaused,
 }: {
   thumbnail: string;
   description: string;
   likes: LikeDislike;
   disLikes: LikeDislike;
   videoId: string;
+  playing: boolean;
+  togglePaused: () => void;
 }) {
+  console.log(playing);
+
   const [showFull, setShowFull] = useState(false);
   const { toggleLike, toggleDisLike } = useShortUploadStore();
   const { data } = useSession();
-  const userId = data?.user.id;
-  description +=
-    description +
-    "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
+  const userId = data?.user?.id;
   const toggleShow = () => setShowFull((prev) => !prev);
+
   const handleToggleDisLike = () => {
     if (userId) toggleDisLike(videoId, Number(userId));
   };
+
   const handleToggleLike = () => {
     if (userId) toggleLike(videoId, Number(userId));
   };
+
+  // ReactPlayer uses its own API, not the standard HTML5 video API
+  const playerRef = useRef<ReactPlayerType>(null);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
+  const [hasError, setHasError] = useState(false);
+  const [videoWidth, setVideoWidth] = useState(0);
+  const [videoHeight, setVideoHeight] = useState(0);
+  const [isReady, setIsReady] = useState(false);
+
+  const handlePlayerReady = () => {
+    setIsReady(true);
+
+    if (playerRef.current) {
+      const player = playerRef.current.getInternalPlayer() as HTMLVideoElement;
+      if (player) {
+        setVideoWidth(player.videoWidth);
+        setVideoHeight(player.videoHeight);
+
+        player.addEventListener("loadedmetadata", () => {
+          setVideoWidth(player.videoWidth);
+          setVideoHeight(player.videoHeight);
+        });
+      }
+    }
+
+    if (playerContainerRef.current) {
+      const rect = playerContainerRef.current.getBoundingClientRect();
+      setVideoWidth(rect.width);
+      setVideoHeight(rect.height);
+    }
+  };
+
+  // Added state to track if we're on mobile
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Update dimensions and check for mobile on resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (playerContainerRef.current) {
+        const rect = playerContainerRef.current.getBoundingClientRect();
+        setVideoWidth(rect.width);
+      }
+
+      // Check if we're on mobile
+      const mobile = window.innerWidth < 450; // Standard mobile breakpoint
+      setIsMobile(mobile);
+    };
+
+    // Initial check and setup resize listener
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // const togglePlayPause = () => {
+  //   setPlaying(!playing);
+  // };
+
   return (
     <div className="flex items-center gap-3">
-      <div className="min-h-[509px] bg-black flex items-center relative">
-        <Image
-          src={thumbnail}
-          alt={"short"}
-          width={305}
-          height={509}
-          className="max-[450px]:w-screen max-[450px]:h-[90svh]"
-        />
+      <div
+        className="bg-black flex items-center relative"
+        style={{
+          height: isMobile ? "90svh" : "",
+          maxWidth: isMobile ? "100vw" : "305px",
+          maxHeight: isMobile
+            ? "100vh"
+            : videoHeight
+            ? `${videoHeight}px`
+            : "509px",
+        }}
+      >
+        <div
+          ref={playerContainerRef}
+          className="w-full bg-black relative flex items-center overflow-hidden"
+          onClick={togglePaused}
+          style={{
+            height: isMobile ? "90svh" : "",
+          }}
+        >
+          <ReactPlayer
+            ref={playerRef}
+            url={`https://vz-25a24807-b44.b-cdn.net/${videoId}/playlist.m3u8`}
+            loop
+            playing={playing}
+            controls={false}
+            width={isMobile ? "100vw" : "100%"}
+            height={isMobile ? "" : "509px"}
+            onError={(e) => {
+              console.error("Video playback error:", e);
+              setHasError(true);
+            }}
+            onReady={handlePlayerReady}
+            // onPlay={() => setPlaying(true)}
+            // onPause={() => setPlaying(false)}
+            config={{
+              file: {
+                forceHLS: true,
+                hlsOptions: {
+                  enableWorker: true,
+                },
+              },
+            }}
+          />
 
-        <div className="absolute bottom-0 max-w-[305px] max-h-[509px] overflow-auto scrollbar-none">
-          <div className="bg-gradient-to-t from-black/80 to-transparent p-2 rounded-md text-white">
-            <div className="text-xs prose mb-2 ml-2">
-              <div
-                dangerouslySetInnerHTML={{
-                  __html: showFull
-                    ? description
-                    : `${description.slice(0, 100)}${
-                        description.length > 100 ? "..." : ""
-                      }`,
-                }}
-              />
-              {description.length > 100 && (
+          {/* {hasError && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-white text-center">
+                <p className="mb-2">Unable to play video</p>
                 <button
-                  onClick={toggleShow}
-                  className="text-xs font-bold mt-1 cursor-pointer"
+                  onClick={() => setHasError(false)}
+                  className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600"
                 >
-                  {showFull ? "Show less" : "Show more"}
+                  Retry
                 </button>
-              )}
+              </div>
+            </div>
+          )} */}
+          <div
+            className={`absolute bottom-0 overflow-auto scrollbar-none`}
+            style={{
+              maxWidth: videoWidth ? `${videoWidth}px` : "305px",
+              maxHeight: videoHeight ? `${videoHeight}px` : "509px",
+            }}
+          >
+            <div className="bg-gradient-to-t from-black/80 to-transparent p-2 rounded-md text-white">
+              <div className="text-xs prose mb-2 ml-2">
+                <div
+                  dangerouslySetInnerHTML={{
+                    __html: showFull
+                      ? description
+                      : `${description.slice(0, 100)}${
+                          description.length > 100 ? "..." : ""
+                        }`,
+                  }}
+                />
+                {description.length > 100 && (
+                  <button
+                    onClick={toggleShow}
+                    className="text-xs font-bold mt-1 cursor-pointer"
+                  >
+                    {showFull ? "Show less" : "Show more"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

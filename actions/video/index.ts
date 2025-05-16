@@ -24,6 +24,24 @@ interface UploadResult {
   success: boolean;
   message: string;
 }
+
+const deleteVideoBunnyStream = async (libraryId: string, videoId: string) => {
+  try {
+    const response = await axios.delete(
+      `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY as string,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting video:", error);
+    throw error;
+  }
+};
+
 const createVideoId = async (libraryId: string, fileName: string) => {
   try {
     const createResponse = await axios.post<BunnyCreateResponse>(
@@ -778,6 +796,7 @@ export async function deleteVideo(videoId: string) {
 
     const isOwner = video.userId === Number(session.user.id);
     const isAdmin = session.user.isAdmin === true;
+    const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
 
     if (!isOwner && !isAdmin) {
       return { success: false, error: "Unauthorized to delete this video" };
@@ -788,6 +807,7 @@ export async function deleteVideo(videoId: string) {
     });
     await deleteVideoEmbeddingsByVideoId(videoId);
     if (video.thumbnailKey) await deleteFile(video.thumbnailKey);
+    await deleteVideoBunnyStream(libraryId, videoId);
     return { success: true };
   } catch (error) {
     console.error("Failed to delete video:", error);

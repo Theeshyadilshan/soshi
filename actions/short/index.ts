@@ -24,21 +24,37 @@ interface UploadResult {
   success: boolean;
   message: string;
 }
+const deleteVideoBunnyStream = async (libraryId: string, videoId: string) => {
+  try {
+    const response = await axios.delete(
+      `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY as string,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting video:", error);
+    throw error;
+  }
+};
 const createvideoId = async (libraryId: string, fileName: string) => {
   try {
-    // const createResponse = await axios.post<BunnyCreateResponse>(
-    //   `https://short.bunnycdn.com/library/${libraryId}/shorts`,
-    //   { title: fileName || "Untitled short" },
-    //   {
-    //     headers: {
-    //       AccessKey: process.env.BUNNY_API_KEY,
-    //       "Content-Type": "application/json",
-    //     },
-    //   }
-    // );
+    const createResponse = await axios.post<BunnyCreateResponse>(
+      `https://video.bunnycdn.com/library/${libraryId}/videos`,
+      { title: fileName || "Untitled short" },
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY,
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
-    // const videoId = createResponse.data.guid;
-    const videoId = `${Math.random()}`;
+    const videoId = createResponse.data.guid;
+    // const videoId = `${Math.random()}`;
     return videoId;
   } catch (error) {
     console.error("Error creating short ID:", error);
@@ -61,18 +77,18 @@ export async function uploadBunnyshort(
   const fileBuffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    // await axios.put(
-    //   `https://short.bunnycdn.com/library/${libraryId}/shorts/${videoId}`,
-    //   fileBuffer,
-    //   {
-    //     headers: {
-    //       AccessKey: process.env.BUNNY_API_KEY,
-    //       "Content-Type": "application/octet-stream",
-    //     },
-    //   }
-    // );
+    await axios.put(
+      `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`,
+      fileBuffer,
+      {
+        headers: {
+          AccessKey: process.env.BUNNY_API_KEY,
+          "Content-Type": "application/octet-stream",
+        },
+      }
+    );
 
-    await setTimeout(15000);
+    // await setTimeout(15000);
 
     await prisma.short.update({
       where: { videoId },
@@ -106,8 +122,8 @@ export async function uploadshort(formData: FormData) {
     return { success: false, error: "Description are required" };
   }
   try {
-    const libraryId = process.env.BUNNY_short_LIBRARY_ID!;
-    const videoId = await createvideoId(libraryId, description.slice(0, 10));
+    const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
+    const videoId = await createvideoId(libraryId, htmlToText(description).slice(0, 10));
     const thumbnailUrl = await uploadFile(thumbnail!);
     const text = `Description : ${htmlToText(description)}`;
 
@@ -737,6 +753,8 @@ export async function deleteshort(videoId: string) {
 
     const isOwner = short.userId === Number(session.user.id);
     const isAdmin = session.user.isAdmin === true;
+    const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
+
 
     if (!isOwner && !isAdmin) {
       return { success: false, error: "Unauthorized to delete this short" };
@@ -747,6 +765,8 @@ export async function deleteshort(videoId: string) {
     });
     await deleteShortEmbeddingsByVideoId(videoId);
     if (short.thumbnailKey) await deleteFile(short.thumbnailKey);
+    await deleteVideoBunnyStream(libraryId, videoId);
+
     return { success: true };
   } catch (error) {
     console.error("Failed to delete short:", error);

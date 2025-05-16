@@ -23,7 +23,7 @@ export default function ShortLikeButton({
       <div className="m-2">
         <AiFillLike
           size={25}
-          className={isLiked ? "text-blue-600" : "text-black"}
+          className={isLiked ? "text-blue-600" : "text-black max-[450px]:text-white"}
         />
       </div>
       <hr
@@ -31,7 +31,7 @@ export default function ShortLikeButton({
           isLiked ? "bg-blue-600" : "bg-black"
         } max-[450px]:bg-white`}
       />
-      <div className={`m-2 ${isLiked ? "text-blue-600" : "text-black"}`}>
+      <div className={`m-2 ${isLiked ? "text-blue-600" : "text-black max-[450px]:text-white"}`}>
         <h3>{likes.length}</h3>
       </div>
     </div>
