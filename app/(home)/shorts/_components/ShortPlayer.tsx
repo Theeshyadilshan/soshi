@@ -135,10 +135,10 @@ export default function ShortPlayer({
             controls={false}
             width={isMobile ? "100vw" : "100%"}
             height={isMobile ? "" : "509px"}
-            onError={(e) => {
-              console.error("Video playback error:", e);
-              setHasError(true);
-            }}
+            // onError={(e) => {
+            //   console.error("Video playback error:", e);
+            //   setHasError(true);
+            // }}
             onReady={handlePlayerReady}
             // onPlay={() => setPlaying(true)}
             // onPause={() => setPlaying(false)}
