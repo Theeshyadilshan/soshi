@@ -168,7 +168,11 @@ export default function ShortPlayer({
           <div
             className={`absolute bottom-0 overflow-auto scrollbar-none`}
             style={{
-              maxWidth: videoWidth ? `${videoWidth}px` : "305px",
+              width: isMobile
+                ? "100vw"
+                : videoWidth
+                ? `${videoWidth}px`
+                : "305px",
               maxHeight: videoHeight ? `${videoHeight}px` : "509px",
             }}
           >
