@@ -66,7 +66,7 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
             width={336}
             height={200}
             alt="video"
-            className="rounded-sm aspect-video cursor-pointer mx-auto w-[300px] h-[180px] object-cover"
+            className="rounded-sm aspect-video cursor-pointer mx-auto w-full h-[180px] object-cover"
           />
         </Link>
         <div className="flex justify-between">
@@ -80,9 +80,9 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
                 alt="profile"
               />
               <div>
-                <h5 className="text-base font-medium line-clamp-2">{title}</h5>
-                <h6 className="text-[10px] text-slate-500">{name}</h6>
-                <h6 className="text-[10px] text-slate-500">
+                <h5 className="text-sm font-medium line-clamp-2">{title}</h5>
+                <h6 className="text-[10px] text-slate-500 leading-3.5">{name}</h6>
+                <h6 className="text-[10px] text-slate-500 leading-3.5">
                   <span>{views.toLocaleString()} views · </span>
                   <span>{timeAgo}</span>
                 </h6>

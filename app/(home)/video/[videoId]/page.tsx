@@ -18,7 +18,6 @@ export default async function VideoPage({
   const { videoId } = await params;
 
   const { video } = await getVideoById(videoId);
-  await addAViewVideoById(videoId);
   const res=await retrieveUnique()
   console.log(res);
   

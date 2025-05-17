@@ -5,7 +5,7 @@ import { format } from "date-fns";
 export default function ChatMsg({ message }: { message: Messages }) {
   return (
     <div className="border border-[#E1E1E1] m-1 rounded-lg p-1 max-w-[45%]">
-      <h4 className="text-sm">
+      <h4 className="text-xs">
         {message.content}
       </h4>
       <div className="flex justify-end">

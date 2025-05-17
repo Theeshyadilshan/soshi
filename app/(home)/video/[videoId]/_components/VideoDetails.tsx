@@ -1,12 +1,12 @@
 "use client";
-import { createVideoHistory } from "@/actions/video";
+import { addAViewVideoById, createVideoHistory } from "@/actions/video";
 import DisLikeIcon from "@/components/DisLikeIcon";
 import LikeIcon from "@/components/LikeIcon";
 import { formatDateFromNow } from "@/lib/utils";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 
 interface VideoDetailsProps {
   title: string;
@@ -35,6 +35,14 @@ export default function VideoDetails({
   } = useVideoUploadStore();
   const { data } = useSession();
   const userId = Number(data?.user.id);
+  const ref = useRef(true);
+
+  useEffect(() => {
+    if (ref.current) {
+      addAViewVideoById(videoId);
+      ref.current = false;
+    }
+  }, []);
 
   useEffect(() => {
     getVideoLikesAndDisLikes(videoId);
