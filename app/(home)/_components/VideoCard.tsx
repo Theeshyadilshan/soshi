@@ -29,12 +29,24 @@ type VideoCardProps = {
   thumbnail: string;
   profile: string;
   description: string;
-  thumbnailKey: string|null;
+  thumbnailKey: string | null;
+  isSearched?: boolean;
 };
 
 const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
   (
-    { id, title, name, views, createdAt, profile, thumbnail, description,thumbnailKey },
+    {
+      id,
+      title,
+      name,
+      views,
+      createdAt,
+      profile,
+      thumbnail,
+      description,
+      thumbnailKey,
+      isSearched = false,
+    },
     ref
   ) => {
     const timeAgo = formatDateFromNow(createdAt);
@@ -81,7 +93,9 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
               />
               <div>
                 <h5 className="text-sm font-medium line-clamp-2">{title}</h5>
-                <h6 className="text-[10px] text-slate-500 leading-3.5">{name}</h6>
+                <h6 className="text-[10px] text-slate-500 leading-3.5">
+                  {name}
+                </h6>
                 <h6 className="text-[10px] text-slate-500 leading-3.5">
                   <span>{views.toLocaleString()} views · </span>
                   <span>{timeAgo}</span>
@@ -91,12 +105,14 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
           </Link>
           <div className="ml-auto mt-3 mr-2 relative">
             {/* Toggleable menu */}
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-0.5"
-            >
-              <ThreeDotsIcon />
-            </button>
+            {!isSearched && (
+              <button
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="p-0.5"
+              >
+                <ThreeDotsIcon />
+              </button>
+            )}
             {isMenuOpen && (
               <motion.div
                 ref={menuRef}
@@ -149,7 +165,7 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
                 open={open}
                 onOpenChange={(open) => {
                   setOpen(open);
-                  if (!open) setIsMenuOpen(false); 
+                  if (!open) setIsMenuOpen(false);
                 }}
                 title={title}
                 description={description}

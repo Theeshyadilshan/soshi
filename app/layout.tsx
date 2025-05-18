@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import NextAuthProvider from "@/providers/NextAuthProvider";
 import { Toaster } from "@/components/ui/toaster";
 import QueryProvider from "@/providers/QueryProvider";
@@ -26,8 +27,10 @@ export default function RootLayout({
       <body className={`${poppins.className} antialiased`}>
         <NextAuthProvider>
           <QueryProvider>
-            {children}
-            <Toaster />
+            <NuqsAdapter>
+              <Toaster />
+              {children}
+            </NuqsAdapter>
           </QueryProvider>
         </NextAuthProvider>
       </body>

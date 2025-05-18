@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AnimatedError } from "@/components/AnimatedError";
 import { PROFILE_IMG } from "@/lib/utils";
+
 interface PostCardProps {
   postId: number;
   name: string;
@@ -31,7 +32,9 @@ interface PostCardProps {
   likes: Prisma.PostLikeGetPayload<{}>[];
   disLikes: Prisma.PostDisLikeGetPayload<{}>[];
   isBlocked: boolean;
+  isSearched?: boolean;
 }
+
 export default function PostCard({
   postId,
   profileImage,
@@ -39,10 +42,12 @@ export default function PostCard({
   name,
   description,
   image,
-  likes,
-  disLikes,
+  likes: initialLikes,
+  disLikes: initialDisLikes,
   isBlocked,
+  isSearched = false,
 }: PostCardProps) {
+  // Global state from store
   const {
     toggleLike,
     toggleDisLike,
@@ -50,17 +55,77 @@ export default function PostCard({
     toggleBlockPost,
     deletePost,
   } = usePostStore();
+
+  // Local state for searched posts
+  const [localLikes, setLocalLikes] = useState(initialLikes);
+  const [localDisLikes, setLocalDisLikes] = useState(initialDisLikes);
+
   const [tempDesc, setTempDesc] = useState(description);
   const [isEditing, setIsEditing] = useState(false);
   const [isCommentOpen, setIsCommentOpen] = useState(false);
   const session = useSession();
   const userId = Number(session.data?.user.id);
+
+  // Use either local state or store values based on isSearched
+  const likes = isSearched ? localLikes : initialLikes;
+  const disLikes = isSearched ? localDisLikes : initialDisLikes;
+
+  // Handle like interaction
   const handleLike = () => {
-    if (userId) toggleLike(postId, userId);
+    if (!userId) return; // Guard clause if no user ID
+
+    if (isSearched) {
+      // Handle locally for searched posts
+      const userHasLiked = localLikes.some((like) => like.userId === userId);
+
+      if (userHasLiked) {
+        // Remove like
+        setLocalLikes((prev) => prev.filter((like) => like.userId !== userId));
+      } else {
+        // Add like and remove dislike if exists
+        setLocalLikes((prev) => [
+          ...prev,
+          { id: Date.now(), userId, postId } as any,
+        ]);
+        setLocalDisLikes((prev) =>
+          prev.filter((dislike) => dislike.userId !== userId)
+        );
+      }
+    } else {
+      // Use global state management
+      toggleLike(postId, userId);
+    }
   };
+
+  // Handle dislike interaction
   const handleDisLike = () => {
-    if (userId) toggleDisLike(postId, userId);
+    if (!userId) return; // Guard clause if no user ID
+
+    if (isSearched) {
+      // Handle locally for searched posts
+      const userHasDisliked = localDisLikes.some(
+        (dislike) => dislike.userId === userId
+      );
+
+      if (userHasDisliked) {
+        // Remove dislike
+        setLocalDisLikes((prev) =>
+          prev.filter((dislike) => dislike.userId !== userId)
+        );
+      } else {
+        // Add dislike and remove like if exists
+        setLocalDisLikes((prev) => [
+          ...prev,
+          { id: Date.now(), userId, postId } as any,
+        ]);
+        setLocalLikes((prev) => prev.filter((like) => like.userId !== userId));
+      }
+    } else {
+      // Use global state management
+      toggleDisLike(postId, userId);
+    }
   };
+
   const {
     register,
     handleSubmit,
@@ -78,17 +143,32 @@ export default function PostCard({
     }
   }, [description, isEditing, setValue]);
 
+  // Update local likes/dislikes when props change (for search results that might update)
+  useEffect(() => {
+    if (isSearched) {
+      setLocalLikes(initialLikes);
+      setLocalDisLikes(initialDisLikes);
+    }
+  }, [isSearched, initialLikes, initialDisLikes]);
+
   const onSubmit = (data: { tempDesc: string }) => {
-    updatePostDescription(postId, data.tempDesc);
+    // Don't update global state for searched posts
+    if (!isSearched) {
+      updatePostDescription(postId, data.tempDesc);
+    }
     setIsEditing(false);
   };
+
+  // Check if current user has liked or disliked
+  const userHasLiked = likes.some((like) => like.userId === userId);
+  const userHasDisliked = disLikes.some((disLike) => disLike.userId === userId);
 
   return (
     <div
       className="md:p-4 rounded-lg mb-5"
       style={{ boxShadow: "0px 2px 50px 0px #A9DEF93D" }}
     >
-      <div className="flex flex-col  items-start max-md:px-2 max-md:pt-2">
+      <div className="flex flex-col items-start max-md:px-2 max-md:pt-2">
         <div className="flex gap-5 w-full">
           <Image
             src={profileImage || PROFILE_IMG}
@@ -100,33 +180,35 @@ export default function PostCard({
             <h2>{name}</h2>
             <h4 className="text-sm text-slate-400 ">@{username}</h4>
           </div>
-          <div className="ml-auto">
-            <DropdownMenu>
-              <DropdownMenuTrigger>
-                <ThreeDotsIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem
-                  className="text-red-500"
-                  onClick={() => toggleBlockPost(postId)}
-                >
-                  {isBlocked ? "⊝ Unblock" : "⊘ Block"}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                  ✎ Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-red-500"
-                  onClick={() => deletePost(postId)}
-                >
-                  🗑 Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {!isSearched && (
+            <div className="ml-auto">
+              <DropdownMenu>
+                <DropdownMenuTrigger>
+                  <ThreeDotsIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem
+                    className="text-red-500"
+                    onClick={() => toggleBlockPost(postId)}
+                  >
+                    {isBlocked ? "⊝ Unblock" : "⊘ Block"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                    ✎ Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-red-500"
+                    onClick={() => deletePost(postId)}
+                  >
+                    🗑 Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
         <div className="md:ml-16">
-          {isEditing ? (
+          {isEditing && !isSearched ? (
             <form onSubmit={handleSubmit(onSubmit)}>
               <Textarea
                 id="tempDesc"
@@ -168,18 +250,12 @@ export default function PostCard({
         <LikeIcon
           value={likes.length}
           onClick={handleLike}
-          className={
-            likes.some((like) => like.userId === +userId!) ? "bg-cusBlue" : ""
-          }
+          className={userHasLiked ? "bg-cusBlue" : ""}
         />
         <DisLikeIcon
           value={disLikes.length}
           onClick={handleDisLike}
-          className={
-            disLikes.some((disLike) => disLike.userId === +userId!)
-              ? "bg-cusBlue"
-              : ""
-          }
+          className={userHasDisliked ? "bg-cusBlue" : ""}
         />
 
         <CommentIcon onClick={() => setIsCommentOpen((prev) => !prev)} />

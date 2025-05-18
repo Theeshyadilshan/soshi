@@ -34,6 +34,8 @@ export default function RecommendedVideos({ videoId }: { videoId: string }) {
               createdAt={video.createdAt}
               thumbnail={video.thumbnail}
               profile={video.user.image ?? PROFILE_IMG}
+              description={video.description}
+              thumbnailKey={video.thumbnailKey}
             />
           ))}
         </div>
