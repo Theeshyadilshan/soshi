@@ -1,7 +1,8 @@
 "use server";
 
 import prisma from "@/lib/prisma";
-import { Filters, SearchResults } from "@/types/searchTypes";
+import { Filters, SearchResults, Suggestions } from "@/types/searchTypes";
+import { htmlToText } from "html-to-text";
 
 export const getSearchData = async (query: string, filters: Filters) => {
   const results: SearchResults = {};
@@ -82,6 +83,80 @@ export const getSearchData = async (query: string, filters: Filters) => {
       results.posts = posts;
     }
 
+    return { success: true, results };
+  } catch (error) {
+    console.error(error);
+    return { success: false, error: "Failed to fetch results" };
+  }
+};
+export const getSearchSuggestions = async (query: string) => {
+  const results: Suggestions[] = [];
+  try {
+    const users = await prisma.user.findMany({
+      where: {
+        name: {
+          contains: query,
+          mode: "insensitive",
+        },
+      },
+      take: 2,
+    });
+    users.forEach((user) =>
+      results.push({ id: user.id, name: user.name, type: "user" })
+    );
+
+    const videos = await prisma.video.findMany({
+      where: {
+        OR: [
+          {
+            title: {
+              contains: query,
+              mode: "insensitive",
+            },
+          },
+          {
+            description: {
+              contains: query,
+              mode: "insensitive",
+            },
+          },
+        ],
+      },
+      take: 2,
+    });
+    videos.forEach((video) =>
+      results.push({ id: video.videoId, name: video.title, type: "video" })
+    );
+
+    const shorts = await prisma.short.findMany({
+      where: {
+        description: {
+          contains: query,
+          mode: "insensitive",
+        },
+      },
+      take: 2,
+    });
+    shorts.forEach((short) =>
+      results.push({
+        id: short.videoId,
+        name: htmlToText(short.description),
+        type: "shorts",
+      })
+    );
+
+    const posts = await prisma.post.findMany({
+      where: {
+        description: {
+          contains: query,
+          mode: "insensitive",
+        },
+      },
+      take: 2,
+    });
+    posts.forEach((post) =>
+      results.push({ id: post.id, name: post.description, type: "posts" })
+    );
     return { success: true, results };
   } catch (error) {
     console.error(error);

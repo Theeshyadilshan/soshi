@@ -7,11 +7,11 @@ export default function ThreeDotsIcon({ className }: ThreeDotsIconProps) {
   return (
     <div
       className={cn(
-        "p-1  rounded-sm cursor-pointer w-fit",
+        "p-1  rounded-sm cursor-pointer w-fit mx-2",
         className
       )}
     >
-      <BsThreeDotsVertical />
+      <BsThreeDotsVertical size={20}/>
     </div>
   );
 }

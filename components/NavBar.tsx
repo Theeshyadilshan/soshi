@@ -23,12 +23,16 @@ import SearchIcon from "./SearchIcon";
 import VideoUploadDialog from "./VideoUploadDialog";
 import VideoIcon from "./VideoIcon";
 import ShortUploadDialog from "./ShortUploadDialog";
+import SearchBarPc from "./SearchBarPc";
+import SuggestionsCard from "./SuggetionsCardPc";
+import SearchBarMobile from "./SearchBarMobile";
+import { useState } from "react";
 
 export default async function NavBar() {
   const session = await getServerSession(authOptions);
 
   return (
-    <nav className="bg-primary-blue h-[10svh] px-4 flex items-center fixed w-full z-20">
+    <nav className="bg-primary-blue h-[10svh] px-4 flex items-center flex-col justify-center fixed w-full z-20">
       <div className="flex items-center justify-between w-full">
         <div className="flex text-white items-center gap-3">
           <NavBarDrawerIcon />
@@ -59,17 +63,7 @@ export default async function NavBar() {
             />
           </Link>
         </div>
-        <div className="max-md:hidden md:w-[250px] lg:w-[387px] bg-white flex items-center py-3 px-4 rounded-lg gap-2 border-b-[6px] border-r-[6px] border-t-2 border-l-2 border-black">
-          <MagnifyingGlassIcon
-            className="size-6 cursor-pointer text-[#B2B2B2]"
-            style={{ stroke: "#B2B2B2", strokeWidth: 0.3 }}
-          />
-          <input
-            type="text"
-            className="outline-none w-full"
-            placeholder="Search"
-          />
-        </div>
+        <SearchBarPc />
         {!session?.user ? (
           <div>
             <Link

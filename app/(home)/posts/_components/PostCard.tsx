@@ -21,6 +21,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AnimatedError } from "@/components/AnimatedError";
 import { PROFILE_IMG } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { updatePostDescriptionAction } from "@/actions/posts";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface PostCardProps {
   postId: number;
@@ -33,6 +37,7 @@ interface PostCardProps {
   disLikes: Prisma.PostDisLikeGetPayload<{}>[];
   isBlocked: boolean;
   isSearched?: boolean;
+  threeVertVisible?: boolean;
 }
 
 export default function PostCard({
@@ -46,6 +51,7 @@ export default function PostCard({
   disLikes: initialDisLikes,
   isBlocked,
   isSearched = false,
+  threeVertVisible = false,
 }: PostCardProps) {
   // Global state from store
   const {
@@ -136,7 +142,9 @@ export default function PostCard({
       tempDesc: description,
     },
   });
-
+  const { refetch } = useQuery({
+    queryKey: ["post", postId],
+  });
   useEffect(() => {
     if (isEditing) {
       setValue("tempDesc", description);
@@ -151,14 +159,18 @@ export default function PostCard({
     }
   }, [isSearched, initialLikes, initialDisLikes]);
 
-  const onSubmit = (data: { tempDesc: string }) => {
+  const onSubmit = async (data: { tempDesc: string }) => {
     // Don't update global state for searched posts
-    if (!isSearched) {
-      updatePostDescription(postId, data.tempDesc);
+
+    if (isSearched) {
+      await updatePostDescriptionAction(postId, data.tempDesc);
+      refetch();
+    } else {
+      await updatePostDescription(postId, data.tempDesc);
     }
     setIsEditing(false);
   };
-
+  const router = useRouter();
   // Check if current user has liked or disliked
   const userHasLiked = likes.some((like) => like.userId === userId);
   const userHasDisliked = disLikes.some((disLike) => disLike.userId === userId);
@@ -180,25 +192,31 @@ export default function PostCard({
             <h2>{name}</h2>
             <h4 className="text-sm text-slate-400 ">@{username}</h4>
           </div>
-          {!isSearched && (
+
+          {threeVertVisible && (
             <div className="ml-auto">
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <ThreeDotsIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem
-                    className="text-red-500"
-                    onClick={() => toggleBlockPost(postId)}
-                  >
-                    {isBlocked ? "⊝ Unblock" : "⊘ Block"}
-                  </DropdownMenuItem>
+                  {/* <DropdownMenuItem
+                  className="text-red-500"
+                  onClick={() => toggleBlockPost(postId)}
+                >
+                  {isBlocked ? "⊝ Unblock" : "⊘ Block"}
+                </DropdownMenuItem> */}
                   <DropdownMenuItem onClick={() => setIsEditing(true)}>
                     ✎ Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-red-500"
-                    onClick={() => deletePost(postId)}
+                    onClick={async () => {
+                      await deletePost(postId);
+                      if (isSearched) {
+                        router.replace("/");
+                      }
+                    }}
                   >
                     🗑 Delete
                   </DropdownMenuItem>
@@ -208,7 +226,7 @@ export default function PostCard({
           )}
         </div>
         <div className="md:ml-16">
-          {isEditing && !isSearched ? (
+          {isEditing ? (
             <form onSubmit={handleSubmit(onSubmit)}>
               <Textarea
                 id="tempDesc"
@@ -236,13 +254,14 @@ export default function PostCard({
             <h3 className="text-[15px] my-3">{description}</h3>
           )}
           {image && (
+            <Link href={`/posts/${postId}`}>
             <Image
               src={image}
               alt="post-img"
               className="mx-auto object-scale-down max-h-[600px]"
               width={800}
               height={450}
-            />
+            /></Link>
           )}
         </div>
       </div>

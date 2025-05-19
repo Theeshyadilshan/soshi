@@ -20,13 +20,16 @@ export const createPostAction = async (data: CreatePostFormData) => {
     const validatedData = createPostSchema.parse(data);
 
     let imageUrl: string | null = null;
+    let imageKey: string | null = null;
     if (validatedData.image) {
-      imageUrl = (await uploadFile(validatedData.image)) || null;
+      imageUrl = (await uploadFile(validatedData.image)).url || null;
+      imageKey = (await uploadFile(validatedData.image)).key || null;
     }
 
     const post = await prisma.post.create({
       data: {
         image: imageUrl,
+        imageKey: imageKey,
         description: validatedData.description,
         user: { connect: { id: +session?.user.id } },
       },
@@ -55,6 +58,22 @@ export const getPostsAction = async () => {
     });
 
     return { success: true, posts };
+  } catch (error) {
+    return { success: false, error: formatError(error) };
+  }
+};
+export const getPostById = async (id: number) => {
+  try {
+    const post = await prisma.post.findFirstOrThrow({
+      where: { id },
+      include: {
+        user: true,
+        likes: true,
+        disLikes: true,
+      },
+    });
+
+    return { success: true, post };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
@@ -170,7 +189,7 @@ export const createPostComment = async (postId: number, comment: string) => {
             image: true,
           },
         },
-        PostCommentLike:true
+        PostCommentLike: true,
       },
     });
     return { success: true, postComment };
@@ -277,16 +296,20 @@ export const addCommentReply = async (commentId: number, reply: string) => {
             image: true,
           },
         },
-      }
+      },
     });
 
-    return { success: true, message: "Reply added.", reply:newReply };
+    return { success: true, message: "Reply added.", reply: newReply };
   } catch (error) {
     return { success: false, error: formatError(error) };
   }
 };
 
-export const getCommentReplies = async (commentId: number, skip: number, take: number) => {
+export const getCommentReplies = async (
+  commentId: number,
+  skip: number,
+  take: number
+) => {
   try {
     const replies = await prisma.postCommentReply.findMany({
       where: {
@@ -303,10 +326,10 @@ export const getCommentReplies = async (commentId: number, skip: number, take: n
         },
       },
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
-      skip, 
-      take, 
+      skip,
+      take,
     });
 
     return { success: true, replies };
@@ -386,7 +409,10 @@ export const deletePostComment = async (commentId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
-export const updatePostDescriptionAction = async (postId: number, newDescription: string) => {
+export const updatePostDescriptionAction = async (
+  postId: number,
+  newDescription: string
+) => {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -427,11 +453,13 @@ export const toggleBlockPostAction = async (postId: number) => {
   }
 
   const isAdmin = session.user.isAdmin;
-  
 
   try {
     if (!isAdmin) {
-      return { success: false, error: "Not authorized to toggle block on this post" };
+      return {
+        success: false,
+        error: "Not authorized to toggle block on this post",
+      };
     }
 
     const post = await prisma.post.findUnique({
@@ -444,7 +472,7 @@ export const toggleBlockPostAction = async (postId: number) => {
 
     const toggledPost = await prisma.post.update({
       where: { id: postId },
-      data: { isBlocked: !post.isBlocked }, 
+      data: { isBlocked: !post.isBlocked },
     });
 
     return { success: true, toggledPost };
@@ -484,12 +512,3 @@ export const deletePostAction = async (postId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
-
-
-
-
-
-
-
-
-

@@ -873,3 +873,21 @@ export async function updateVideo(videoId: string, formData: FormData) {
     return { success: false, error: "Failed to update video" };
   }
 }
+export const getUsersVideos = async (userId: number) => {
+  try {
+    const videos = await prisma.video.findMany({
+      where: { userId },
+      include: {
+        user: {
+          select: {
+            name: true,
+            image: true,
+          },
+        },
+      },
+    });
+    return { success: true, videos };
+  } catch (error) {
+    return { success: false, error: "Failed to fetch video",videos:[] };
+  }
+};

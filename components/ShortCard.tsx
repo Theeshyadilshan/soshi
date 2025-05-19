@@ -5,6 +5,7 @@ import Link from "next/link";
 
 // Define prop types
 interface ShortCardProps {
+  videoId: string;
   thumbnail: string; // URL for the thumbnail image
   profile: string | null; // URL for the profile image
   name: string; // Creator's name
@@ -14,6 +15,7 @@ interface ShortCardProps {
 }
 
 export default function ShortCard({
+  videoId,
   thumbnail,
   profile,
   name,
@@ -24,7 +26,7 @@ export default function ShortCard({
   const timeAgo = formatDateFromNow(createdAt);
   return (
     <Link
-      href={""}
+      href={`/shorts/${videoId}`}
       className="rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-300 max-w-[250px] mb-4"
     >
       <div className="relative h-[350px] w-full bg-gray-100">

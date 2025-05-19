@@ -15,13 +15,16 @@ import { MdDeleteOutline } from "react-icons/md";
 import { useEffect, useRef, useState } from "react";
 import ShortUpdateDialog from "./ShortUpdateDialog";
 import { useShortUploadStore } from "@/store/useShortStore";
+import { useRouter } from "next/navigation";
 
 export default function ShortMoreButton({
   description,
   videoId,
+  isSearched = false,
 }: {
   description: string;
   videoId: string;
+  isSearched?: boolean;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -53,6 +56,7 @@ export default function ShortMoreButton({
     e.stopPropagation(); // Prevent event bubbling
     setIsMenuOpen((prev) => !prev);
   };
+  const router = useRouter();
 
   return (
     <div>
@@ -107,7 +111,12 @@ export default function ShortMoreButton({
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       className="bg-red-600 hover:bg-red-500"
-                      onClick={() => deleteshort(videoId)}
+                      onClick={async () => {
+                        await deleteshort(videoId);
+                        if (isSearched) {
+                          router.replace("/");
+                        }
+                      }}
                     >
                       Continue
                     </AlertDialogAction>
@@ -126,6 +135,7 @@ export default function ShortMoreButton({
             }}
             description={description}
             videoId={videoId}
+            isSearched={isSearched}
           />
         )}
       </div>

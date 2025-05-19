@@ -16,7 +16,6 @@ export type ShortWithUser = Prisma.ShortGetPayload<{
   };
 }>;
 
-
 export type PostWithUserLikesAndDislikes = Prisma.PostGetPayload<{
   include: {
     user: true;
@@ -36,4 +35,9 @@ export type Filters = {
   videos?: boolean;
   shorts?: boolean;
   posts?: boolean;
+};
+export type Suggestions = {
+  id: number | string;
+  name: string;
+  type: string;
 };

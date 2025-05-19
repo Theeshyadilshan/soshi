@@ -1,14 +1,10 @@
 "use client";
-import { IoIosCloseCircle, IoMdPause, IoMdPlay } from "react-icons/io";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { UploadCloudIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useSocketIO } from "@/providers/SocketContextProvider";
 import { useShortUploadStore } from "@/store/useShortStore";
 import { AnimatedError } from "@/components/AnimatedError";
 import { Button } from "@/components/ui/button";
@@ -18,8 +14,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import { useQuery } from "@tanstack/react-query";
 
 const shortSchema = z.object({
   description: z.string().refine(
@@ -40,6 +36,7 @@ interface VideoEditDialogProps {
   onOpenChange: (open: boolean) => void;
   description: string;
   videoId: string;
+  isSearched: boolean;
 }
 
 export default function VideoEditDialog({
@@ -47,6 +44,7 @@ export default function VideoEditDialog({
   onOpenChange,
   description,
   videoId,
+  isSearched = false,
 }: VideoEditDialogProps) {
   const {
     control,
@@ -59,6 +57,9 @@ export default function VideoEditDialog({
       description,
     },
   });
+  const { refetch } = useQuery({
+    queryKey: ["short", videoId],
+  });
 
   const { updateshort, updateshortLoading } = useShortUploadStore();
 
@@ -66,6 +67,8 @@ export default function VideoEditDialog({
     const formData = new FormData();
     formData.append("description", data.description);
     await updateshort(videoId, formData);
+    onOpenChange(false);
+    refetch();
   };
 
   const content = (

@@ -303,6 +303,8 @@ export async function getshortById(videoId: string) {
             image: true,
           },
         },
+        likes:true,
+        disLikes:true
       },
     });
 

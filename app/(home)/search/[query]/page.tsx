@@ -51,7 +51,7 @@ export default function SearchPage({
   const currentUser = session.data?.user;
   useEffect(() => {
     if (params.query) {
-      fetchSearchData(params.query, filters);
+      fetchSearchData(decodeURIComponent(params.query), filters);
     }
   }, [params.query, filters]);
 
@@ -148,6 +148,7 @@ export default function SearchPage({
                     views={short.views}
                     createdAt={short.createdAt}
                     description={short.description}
+                    videoId={short.videoId}
                   />
                 ))}
               </div>
@@ -171,6 +172,7 @@ export default function SearchPage({
                     disLikes={post.disLikes}
                     isBlocked={post.isBlocked}
                     isSearched
+                    
                   />
                 ))}
               </div>

@@ -8,6 +8,7 @@ import { useShortUploadStore } from "@/store/useShortStore";
 import { useSession } from "next-auth/react";
 import ReactPlayer from "react-player";
 import type ReactPlayerType from "react-player";
+import { toggleshortDisLike, toggleshortLike } from "@/actions/short";
 
 export type LikeDislike = {
   id: number;
@@ -23,6 +24,8 @@ export default function ShortPlayer({
   videoId,
   playing,
   togglePaused,
+  isSearched = false,
+  threeVertVisible = false,
 }: {
   thumbnail: string;
   description: string;
@@ -30,6 +33,8 @@ export default function ShortPlayer({
   disLikes: LikeDislike;
   videoId: string;
   playing: boolean;
+  isSearched?: boolean;
+  threeVertVisible?: boolean;
   togglePaused: () => void;
 }) {
   console.log(playing);
@@ -46,6 +51,47 @@ export default function ShortPlayer({
 
   const handleToggleLike = () => {
     if (userId) toggleLike(videoId, Number(userId));
+  };
+  const [localLikes, setLocalLikes] = useState<LikeDislike>(likes);
+  const [localDislikes, setLocalDislikes] = useState<LikeDislike>(disLikes);
+
+  const hasLiked = localLikes.some((l) => l.userId === Number(userId));
+  const hasDisliked = localDislikes.some((d) => d.userId === Number(userId));
+
+  const handleLocalToggleLike = async () => {
+    if (!userId) return;
+
+    if (hasLiked) {
+      setLocalLikes((prev) => prev.filter((l) => l.userId !== Number(userId)));
+    } else {
+      setLocalLikes((prev) => [
+        ...prev,
+        { id: Date.now(), videoId, userId: Number(userId) },
+      ]);
+      // Optional: Remove dislike if liked
+      setLocalDislikes((prev) =>
+        prev.filter((d) => d.userId !== Number(userId))
+      );
+    }
+    await toggleshortLike(videoId);
+  };
+
+  const handleLocalToggleDisLike = async () => {
+    if (!userId) return;
+
+    if (hasDisliked) {
+      setLocalDislikes((prev) =>
+        prev.filter((d) => d.userId !== Number(userId))
+      );
+    } else {
+      setLocalDislikes((prev) => [
+        ...prev,
+        { id: Date.now(), videoId, userId: Number(userId) },
+      ]);
+      // Optional: Remove like if disliked
+      setLocalLikes((prev) => prev.filter((l) => l.userId !== Number(userId)));
+    }
+    await toggleshortDisLike(videoId);
   };
 
   // ReactPlayer uses its own API, not the standard HTML5 video API
@@ -203,17 +249,27 @@ export default function ShortPlayer({
 
       <div className="flex flex-col gap-3 max-[450px]:absolute max-[450px]:text-white right-2">
         <ShortLikeButton
-          likes={likes}
-          toggleLike={handleToggleLike}
+          likes={isSearched ? localLikes : likes}
+          toggleLike={isSearched ? handleLocalToggleLike : handleToggleLike}
           userId={userId ? Number(userId) : null}
         />
         <ShortDislikeButton
-          disLikes={disLikes}
-          toggleDisLike={handleToggleDisLike}
+          disLikes={isSearched ? localDislikes : disLikes}
+          toggleDisLike={
+            isSearched ? handleLocalToggleDisLike : handleToggleDisLike
+          }
           userId={userId ? Number(userId) : null}
         />
+
         <ShortCommentButton videoId={videoId} />
-        <ShortMoreButton description={description} videoId={videoId} />
+
+        {threeVertVisible && (
+          <ShortMoreButton
+            description={description}
+            videoId={videoId}
+            isSearched={isSearched}
+          />
+        )}
       </div>
     </div>
   );

@@ -20,6 +20,8 @@ import { useEffect, useRef, useState } from "react";
 import { PiMagicWandFill } from "react-icons/pi";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import VideoUploadDialog from "./VideoUploadDialog";
+import { updateVideo } from "@/actions/video";
+import { useRouter } from "next/navigation";
 
 const videoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -63,11 +65,11 @@ export default function VideoEditDialog({
       description,
     },
   });
-  const { updateVideo, updateVideoLoading } = useVideoUploadStore();
+  const { updateVideoLoading } = useVideoUploadStore();
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(thumbnail);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
-
+  const router = useRouter();
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setThumbnailFile(file);
@@ -88,7 +90,10 @@ export default function VideoEditDialog({
     if (thumbnailFile) {
       formData.append("thumbnail", thumbnailFile);
     }
-    await updateVideo(videoId, formData);
+    const res = await updateVideo(videoId, formData);
+    router.refresh();
+    onOpenChange(false);
+    // await updateVideo(videoId, formData);
   };
 
   const content = (
@@ -133,28 +138,22 @@ export default function VideoEditDialog({
         </AnimatedError>
       </div>
 
-      <div className="mx-5 mt-3 relative w-full aspect-video">
-        {/* <iframe
+      <div className=" mt-3 relative w-full aspect-video">
+        <iframe
           src={`https://iframe.mediadelivery.net/embed/407570/${videoId}?autoplay=true&loop=false&muted=false&preload=true&responsive=true`}
           loading="lazy"
-          style={{
-            border: "none",
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-          }}
+          className="absolute top-0 left-0 w-full h-full border-none rounded-lg shadow-md"
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture:fullscreen; orientation-lock"
           allowFullScreen
-        ></iframe> */}
-        <iframe
+        ></iframe>
+
+        {/* <iframe
           width="100%"
           height="100%"
           src="https://www.youtube.com/embed/aRGdDy18qfY?si=Acyw15j4HYkvQa87"
           title="YouTube video player"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        ></iframe>
+        ></iframe> */}
       </div>
 
       <div className="mx-5 mt-3">

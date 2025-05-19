@@ -105,14 +105,12 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
           </Link>
           <div className="ml-auto mt-3 mr-2 relative">
             {/* Toggleable menu */}
-            {!isSearched && (
-              <button
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-0.5"
-              >
-                <ThreeDotsIcon />
-              </button>
-            )}
+            {/* <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="p-0.5"
+            >
+              <ThreeDotsIcon />
+            </button> */}
             {isMenuOpen && (
               <motion.div
                 ref={menuRef}
