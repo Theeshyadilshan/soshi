@@ -14,6 +14,7 @@ import { PROFILE_IMG } from "@/lib/utils";
 import VideoPlayer from "./_components/VideoPlayer";
 import RecommendedVideos from "./_components/RecommendedVideos";
 import VideoAction from "./_components/VideoAction";
+import { useSession } from "next-auth/react";
 
 export default async function VideoPage({
   params,
@@ -29,6 +30,7 @@ export default async function VideoPage({
   if (!video) {
     return <h2 className="text-lg text-center font-bold">Video Not found</h2>;
   }
+
   return (
     <>
       <VideoAction
@@ -37,6 +39,7 @@ export default async function VideoPage({
         description={video.description}
         thumbnail={video.thumbnail}
         thumbnailKey={video.thumbnailKey}
+        ownerId={video.userId}
       />
       <div className="xl:flex mt-3 mb-7">
         <div className="xl:mx-7 w-full">

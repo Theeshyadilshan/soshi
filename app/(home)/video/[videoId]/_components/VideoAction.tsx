@@ -17,6 +17,7 @@ import {
 import { MdDeleteOutline } from "react-icons/md";
 import VideoEditDialog from "@/components/VideoEditDialog";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 export default function VideoAction({
   videoId,
@@ -24,11 +25,13 @@ export default function VideoAction({
   description,
   thumbnail,
   thumbnailKey,
+  ownerId,
 }: {
   videoId: string;
   title: string;
   description: string;
   thumbnail: string;
+  ownerId: number;
   thumbnailKey: string | null;
 }) {
   const router = useRouter();
@@ -36,6 +39,10 @@ export default function VideoAction({
   const { deleteVideo } = useVideoUploadStore();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const session = useSession();
+  const user = session.data?.user;
+  const isAdmin = user?.isAdmin;
+  const isOwner = Number(user?.id) === ownerId;
 
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -52,12 +59,14 @@ export default function VideoAction({
   }, []);
   return (
     <div className="flex justify-end">
-      <button
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className="px-4 py-2 border-2 mt-3 mx-3 border-primary-blue text-primary-blue cursor-pointer font-medium rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
-      >
-        Action
-      </button>
+      {(isAdmin || isOwner) && (
+        <button
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="px-4 py-2 border-2 mt-3 mx-3 border-primary-blue text-primary-blue cursor-pointer font-medium rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+        >
+          Action
+        </button>
+      )}
 
       {isMenuOpen && (
         <motion.div
@@ -68,15 +77,17 @@ export default function VideoAction({
           transition={{ duration: 0.2 }}
           className="absolute right-0 mt-2 w-32 bg-white shadow-lg rounded-md p-2 z-[10]"
         >
-          <button
-            onClick={() => {
-              setOpen(true);
-              setIsMenuOpen(false); // Close menu
-            }}
-            className="w-full text-left px-2 py-1 hover:bg-gray-100 flex items-center gap-1"
-          >
-            ✎ Edit
-          </button>
+          {isOwner && (
+            <button
+              onClick={() => {
+                setOpen(true);
+                setIsMenuOpen(false); // Close menu
+              }}
+              className="w-full text-left px-2 py-1 hover:bg-gray-100 flex items-center gap-1"
+            >
+              ✎ Edit
+            </button>
+          )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button className="w-full flex gap-1 items-center text-left text-red-500 px-2 py-1 hover:bg-gray-100">

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 import React, { useRef, useState, useEffect } from "react";
 import ShortLikeButton from "./ShortLikeButton";
 import ShortDislikeButton from "./ShortDislikeButton";
@@ -24,6 +24,7 @@ export default function ShortPlayer({
   videoId,
   playing,
   togglePaused,
+  ownerId,
   isSearched = false,
   threeVertVisible = false,
 }: {
@@ -32,6 +33,7 @@ export default function ShortPlayer({
   likes: LikeDislike;
   disLikes: LikeDislike;
   videoId: string;
+  ownerId: number;
   playing: boolean;
   isSearched?: boolean;
   threeVertVisible?: boolean;
@@ -150,6 +152,10 @@ export default function ShortPlayer({
   // const togglePlayPause = () => {
   //   setPlaying(!playing);
   // };
+  const session = useSession();
+  const user = session.data?.user;
+  const isAdmin = user?.isAdmin;
+  const isOwner = Number(user?.id) === ownerId;
 
   return (
     <div className="flex items-center gap-3">
@@ -263,11 +269,12 @@ export default function ShortPlayer({
 
         <ShortCommentButton videoId={videoId} />
 
-        {threeVertVisible && (
+        {threeVertVisible && (isAdmin || isOwner) && (
           <ShortMoreButton
             description={description}
             videoId={videoId}
             isSearched={isSearched}
+            renderEdit={isOwner}
           />
         )}
       </div>

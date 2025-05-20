@@ -29,10 +29,12 @@ import {
 } from "@/actions/posts";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 interface PostCardProps {
   postId: number;
   name: string;
+  ownerId: number;
   username: string;
   description: string;
   image: string | null;
@@ -48,6 +50,7 @@ export default function PostCard({
   postId,
   profileImage,
   username,
+  ownerId,
   name,
   description,
   image,
@@ -181,6 +184,11 @@ export default function PostCard({
   const userHasLiked = likes.some((like) => like.userId === userId);
   const userHasDisliked = disLikes.some((disLike) => disLike.userId === userId);
 
+  const user = session.data?.user;
+  const isAdmin = user?.isAdmin;
+  const isOwner = Number(user?.id) === ownerId;
+  const { openDialog } = useAuthDialogStore();
+
   return (
     <div
       className="md:p-4 rounded-lg mb-5"
@@ -199,7 +207,7 @@ export default function PostCard({
             <h4 className="text-sm text-slate-400 ">@{username}</h4>
           </div>
 
-          {threeVertVisible && (
+          {threeVertVisible && (isAdmin || isOwner) && (
             <div className="ml-auto">
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -212,9 +220,12 @@ export default function PostCard({
                 >
                   {isBlocked ? "⊝ Unblock" : "⊘ Block"}
                 </DropdownMenuItem> */}
-                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                    ✎ Edit
-                  </DropdownMenuItem>
+                  {isOwner && (
+                    <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                      ✎ Edit
+                    </DropdownMenuItem>
+                  )}
+
                   <DropdownMenuItem
                     className="text-red-500"
                     onClick={async () => {
@@ -275,12 +286,12 @@ export default function PostCard({
       <div className="flex justify-end mt-4 gap-2 max-md:px-2">
         <LikeIcon
           value={likes.length}
-          onClick={handleLike}
+          onClick={user ? handleLike : openDialog}
           className={userHasLiked ? "bg-cusBlue" : ""}
         />
         <DisLikeIcon
           value={disLikes.length}
-          onClick={handleDisLike}
+          onClick={user ? handleDisLike : openDialog}
           className={userHasDisliked ? "bg-cusBlue" : ""}
         />
 

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 import { BsThreeDots } from "react-icons/bs";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -21,10 +21,12 @@ import { useRouter } from "next/navigation";
 export default function ShortMoreButton({
   description,
   videoId,
+  renderEdit,
   isSearched = false,
 }: {
   description: string;
   videoId: string;
+  renderEdit: boolean;
   isSearched?: boolean;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -79,16 +81,18 @@ export default function ShortMoreButton({
               transition={{ duration: 0.2 }}
               className="absolute right-0 mt-2 w-32 bg-white shadow-lg rounded-md p-2 z-[10]"
             >
-              <button
-                onClick={(e) => {
-                  e.stopPropagation(); // Prevent toggle from firing
-                  setOpen(true);
-                  setIsMenuOpen(false); // Close menu
-                }}
-                className="w-full text-left px-2 py-1 hover:bg-gray-100 flex items-center gap-1"
-              >
-                ✎ Edit
-              </button>
+              {renderEdit && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent toggle from firing
+                    setOpen(true);
+                    setIsMenuOpen(false); // Close menu
+                  }}
+                  className="w-full text-left px-2 py-1 hover:bg-gray-100 flex items-center gap-1"
+                >
+                  ✎ Edit
+                </button>
+              )}
               <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
                 <AlertDialogTrigger asChild>
                   <button

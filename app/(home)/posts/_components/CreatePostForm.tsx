@@ -83,7 +83,7 @@ export default function CreatePostForm() {
             htmlFor="post-img"
             className="flex gap-2 items-center hover:bg-hoverBlue p-1 duration-300 rounded-sm cursor-pointer"
           >
-            <div className="p-1 bg-cusBlue rounded-sm">
+            <div className="p-1 bg-primary-blue text-white rounded-sm">
               <FaImage />
             </div>
             <h4 className="text-[12px]">Upload Image</h4>
@@ -101,7 +101,7 @@ export default function CreatePostForm() {
         <button
           disabled={isLoading}
           type="submit"
-          className="bg-cusBlue px-2 py-1 rounded-sm text-sm font-medium"
+          className="bg-primary-blue text-white px-2 py-1 rounded-sm text-sm font-medium"
         >
           Post
         </button>
@@ -109,7 +109,7 @@ export default function CreatePostForm() {
 
       <textarea
         rows={3}
-        className="w-full resize-none rounded-lg border-black border-b-[3px] border-r-[3px] p-2 placeholder:text-[12.5px]"
+        className="w-full resize-none rounded-lg border-black border-b-[3px] border-r-[3px] p-2 placeholder:text-[12.5px] bg-white"
         placeholder="✎ Write something here..."
         {...register("description")}
       ></textarea>

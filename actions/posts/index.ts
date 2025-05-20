@@ -513,3 +513,21 @@ export const deletePostAction = async (postId: number) => {
     return { success: false, error: formatError(error) };
   }
 };
+
+export const getUsersPosts = async (userId: number) => {
+  try {
+    const posts = await prisma.post.findMany({
+      include: {
+        user: true,
+        likes: true,
+        disLikes: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return { success: true, posts };
+  } catch (error) {
+    return { success: false, error: "Failed to fetch video", posts: [] };
+  }
+};

@@ -13,6 +13,7 @@ export default function AllPosts() {
     <div className="my-5">
       {posts.map((post) => (
         <PostCard
+          ownerId={post.userId}
           key={post.id}
           description={post.description}
           image={post.image}
@@ -25,9 +26,7 @@ export default function AllPosts() {
           isBlocked={post.isBlocked}
         />
       ))}
-      <AnimatedError isVisible={!!error}>
-        {error}
-      </AnimatedError>
+      <AnimatedError isVisible={!!error}>{error}</AnimatedError>
     </div>
   );
 }

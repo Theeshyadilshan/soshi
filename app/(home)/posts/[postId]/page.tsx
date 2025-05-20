@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ export default function PostPage({
   const postId = Number(params.postId);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['post', postId],
+    queryKey: ["post", postId],
     queryFn: async () => {
       const result = await getPostById(postId);
       if (!result.success) throw new Error("Post not found");
@@ -27,7 +27,9 @@ export default function PostPage({
   }
 
   if (isError || !data) {
-    return <div className="text-center py-20 text-red-500">Post not found.</div>;
+    return (
+      <div className="text-center py-20 text-red-500">Post not found.</div>
+    );
   }
 
   const post = data;
@@ -36,6 +38,7 @@ export default function PostPage({
     <div className="flex items-center justify-center overflow-hidden">
       <div className="lg:px-20 md:px-10 py-5 max-sm:px-5 max-md:px-7">
         <PostCard
+          ownerId={post.userId}
           postId={post.id}
           name={post.user.name}
           username={post.user.username}

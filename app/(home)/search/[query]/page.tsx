@@ -161,6 +161,7 @@ export default function SearchPage({
               <div className="lg:px-20 md:px-10 py-5 max-sm:px-5 max-md:px-7">
                 {searchResults.posts?.map((post) => (
                   <PostCard
+                    ownerId={post.userId}
                     key={post.id}
                     postId={post.id}
                     name={post.user.name}
@@ -172,7 +173,6 @@ export default function SearchPage({
                     disLikes={post.disLikes}
                     isBlocked={post.isBlocked}
                     isSearched
-                    
                   />
                 ))}
               </div>

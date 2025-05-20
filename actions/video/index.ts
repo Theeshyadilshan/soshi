@@ -886,9 +886,12 @@ export const getUsersVideos = async (userId: number) => {
           },
         },
       },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
     return { success: true, videos };
   } catch (error) {
-    return { success: false, error: "Failed to fetch video",videos:[] };
+    return { success: false, error: "Failed to fetch video", videos: [] };
   }
 };

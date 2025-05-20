@@ -8,6 +8,7 @@ import { AnimatedError } from "@/components/AnimatedError";
 import usePostComments from "@/hooks/usePostComments";
 import { useEffect } from "react";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { useSession } from "next-auth/react";
 
 type CommentFormData = {
   comment: string;
@@ -48,6 +49,8 @@ const CommentsSection = ({
       reset();
     }
   }, [createComment.isError, createComment.isSuccess, reset]);
+  const session = useSession();
+  const user = session.data?.user;
 
   return (
     <AnimatePresence mode="wait">
@@ -62,20 +65,22 @@ const CommentsSection = ({
             <div className="px-3">
               <h4 className="text-slate-700 text-sm">Comments</h4>
               <div className="h-[1px] bg-slate-600 mb-3 mt-1"></div>
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="border-[1px] border-[#00000099] rounded-md pl-3 pr-5 flex items-center bg-white"
-              >
-                <input
-                  {...register("comment")}
-                  type="text"
-                  className="border-none outline-none py-3 w-full placeholder:text-black text-sm placeholder:text-sm"
-                  placeholder="Type A Comment"
-                />
-                <button type="submit" disabled={createComment.isPending}>
-                  <IoMdSend size={20} />
-                </button>
-              </form>
+              {user && (
+                <form
+                  onSubmit={handleSubmit(onSubmit)}
+                  className="border-[1px] border-[#00000099] rounded-md pl-3 pr-5 flex items-center bg-white"
+                >
+                  <input
+                    {...register("comment")}
+                    type="text"
+                    className="border-none outline-none py-3 w-full placeholder:text-black text-sm placeholder:text-sm"
+                    placeholder="Type A Comment"
+                  />
+                  <button type="submit" disabled={createComment.isPending}>
+                    <IoMdSend size={20} />
+                  </button>
+                </form>
+              )}
 
               <AnimatedError isVisible={!!errors.comment}>
                 {errors.comment?.message}
@@ -88,7 +93,7 @@ const CommentsSection = ({
                 data?.pages.flatMap((page) =>
                   page.comments?.map((comment) => (
                     <CommentCard
-                    commentedUserId={comment.userId}
+                      commentedUserId={comment.userId}
                       key={comment.id}
                       image={comment.user.image}
                       userName={comment.user.name}

@@ -32,8 +32,7 @@ export default function UserVideosPage() {
     );
 
   return (
-    <div className="p-4 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">User Videos</h1>
+    <div className="p-4 max-w-4xl mx-auto mt-5">
 
       {data.videos.length === 0 ? (
         <div className="text-center p-8 text-gray-500">

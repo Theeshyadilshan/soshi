@@ -5,6 +5,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import NextAuthProvider from "@/providers/NextAuthProvider";
 import { Toaster } from "@/components/ui/toaster";
 import QueryProvider from "@/providers/QueryProvider";
+import AuthDialog from "@/components/AuthDialog";
 
 const poppins = Poppins({
   weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
@@ -28,6 +29,7 @@ export default function RootLayout({
         <NextAuthProvider>
           <QueryProvider>
             <NuqsAdapter>
+              <AuthDialog />
               <Toaster />
               {children}
             </NuqsAdapter>

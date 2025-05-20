@@ -14,6 +14,7 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import ReplySection from "./ReplySection";
 import { useState } from "react";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 interface PostCommentLike {
   id: number;
@@ -54,6 +55,7 @@ export default function CommentCard({
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 
   const { toggleCommentLikeMutation } = usePostComments(postId);
+  const { openDialog } = useAuthDialogStore();
 
   const handleToggleLike = (commentId: number) => {
     toggleCommentLikeMutation.mutate({ commentId, postId });
@@ -78,7 +80,7 @@ export default function CommentCard({
           <div className="flex gap-2">
             <CommentLikeIcon
               value={commentLikes.length}
-              onClick={() => handleToggleLike(commentId)}
+              onClick={() => (user ? handleToggleLike(commentId) : openDialog())}
               className={
                 commentLikes.some((like) => like.userId === +userId!)
                   ? "bg-cusBlue"

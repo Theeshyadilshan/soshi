@@ -2,6 +2,7 @@ import { formatDateFromNow } from "@/lib/utils";
 import Image from "next/image";
 import { PROFILE_IMG } from "@/lib/utils";
 import Link from "next/link";
+import ResponsiveShortImage from "./ResponsiveShortImage";
 
 // Define prop types
 interface ShortCardProps {
@@ -27,16 +28,17 @@ export default function ShortCard({
   return (
     <Link
       href={`/shorts/${videoId}`}
-      className="rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-300 max-w-[250px] mb-4"
+      className="rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-300 w-[250px] mb-4 mx-auto"
     >
       <div className="relative h-[350px] w-full bg-gray-100">
         {thumbnail ? (
-          <Image
-            src={thumbnail}
-            fill
-            className="object-cover"
-            alt="Short video thumbnail"
-          />
+          // <Image
+          //   src={thumbnail}
+          //   fill
+          //   className="object-contain bg-black"
+          //   alt="Short video thumbnail"
+          // />
+          <ResponsiveShortImage src={thumbnail} alt={"Short video thumbnail"} />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gray-200">
             <span className="text-gray-400">No thumbnail</span>

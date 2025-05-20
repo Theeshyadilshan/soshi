@@ -124,7 +124,10 @@ export async function uploadshort(formData: FormData) {
   }
   try {
     const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
-    const videoId = await createvideoId(libraryId, htmlToText(description).slice(0, 10));
+    const videoId = await createvideoId(
+      libraryId,
+      htmlToText(description).slice(0, 10)
+    );
     const thumbnailUrl = await uploadFile(thumbnail!);
     const text = `Description : ${htmlToText(description)}`;
 
@@ -304,8 +307,8 @@ export async function getshortById(videoId: string) {
             image: true,
           },
         },
-        likes:true,
-        disLikes:true
+        likes: true,
+        disLikes: true,
       },
     });
 
@@ -758,7 +761,6 @@ export async function deleteshort(videoId: string) {
     const isAdmin = session.user.isAdmin === true;
     const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
 
-
     if (!isOwner && !isAdmin) {
       return { success: false, error: "Unauthorized to delete this short" };
     }
@@ -801,7 +803,6 @@ export async function updateshort(videoId: string, formData: FormData) {
 
     const description = formData.get("description") as string | null;
 
-
     if (description) {
       const text = `Description : ${htmlToText(description)}`;
       await updateShortEmbedding(videoId, text);
@@ -820,3 +821,26 @@ export async function updateshort(videoId: string, formData: FormData) {
     return { success: false, error: "Failed to update short" };
   }
 }
+export const getUsersShorts = async (userId: number) => {
+  try {
+    const shorts = await prisma.short.findMany({
+      where: { userId },
+      include: {
+        user: {
+          select: {
+            name: true,
+            image: true,
+          },
+        },
+        likes: true,
+        disLikes: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return { success: true, shorts };
+  } catch (error) {
+    return { success: false, error: "Failed to fetch video", shorts: [] };
+  }
+};
