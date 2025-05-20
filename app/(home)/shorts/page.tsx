@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import ShortPlayer from "./_components/ShortPlayer";
+
 import UpButton from "./_components/UpButton";
 import DownButton from "./_components/DownButton";
 import {
@@ -10,6 +10,11 @@ import {
   CarouselApi,
 } from "@/components/ui/carousel";
 import { useShortUploadStore } from "@/store/useShortStore";
+import dynamic from "next/dynamic";
+
+const ShortPlayer = dynamic(() => import("./_components/ShortPlayer"), {
+  ssr: false,
+});
 
 export default function ShortPage() {
   const [api, setApi] = useState<CarouselApi>();
@@ -21,9 +26,9 @@ export default function ShortPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
-  const togglePaused=()=>{
-    setPaused(prev=>!prev)
-  }
+  const togglePaused = () => {
+    setPaused((prev) => !prev);
+  };
 
   // Scroll up/down buttons
   const handleUpClick = useCallback(() => {
@@ -49,7 +54,7 @@ export default function ShortPage() {
     const handleSelect = () => {
       const current = api.selectedScrollSnap();
       setCurrentIndex(current);
-      setPaused(false)
+      setPaused(false);
       const max = api.scrollSnapList().length - 2;
       if (current === max && (totalPages === null || page < totalPages)) {
         setPage((prev) => prev + 1);

@@ -1,3 +1,4 @@
+'use client'
 import { BsThreeDots } from "react-icons/bs";
 import { motion, AnimatePresence } from "framer-motion";
 import {

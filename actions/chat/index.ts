@@ -1,5 +1,6 @@
 "use server";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+
+import { authOptions } from "@/lib/authOptions";
 import prisma from "@/lib/prisma";
 import { formatError } from "@/lib/utils";
 import { getServerSession } from "next-auth";

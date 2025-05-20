@@ -3,7 +3,6 @@ import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { MdVideoCall, MdOutlineCall } from "react-icons/md";
 import Chat, { Messages } from "./_components/Chat";
-import { ChatUser, useChatStore } from "@/store/useChatStore";
 import ChatMain from "@/public/assets/chat-main.png";
 import { useSearchParams } from "next/navigation";
 import { useChats } from "@/hooks/useChats";
@@ -12,7 +11,6 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { useInView } from "react-intersection-observer";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
-import { startCall } from "@/actions/call";
 import { useSocketIO } from "@/providers/SocketContextProvider";
 import { PROFILE_IMG } from "@/lib/utils";
 

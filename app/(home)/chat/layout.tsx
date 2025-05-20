@@ -1,7 +1,7 @@
-import NavBar from "@/components/NavBar";
-import React from "react";
+import { Suspense } from "react";
 import ChatSideBar from "./_components/ChatSideBar";
 import LayoutResponsive from "./_components/LayoutResponsive";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 export default function ({
   children,
@@ -10,10 +10,18 @@ export default function ({
 }>) {
   return (
     <div className="relative">
-      <ChatSideBar />
-      <div className="flex">
-        <LayoutResponsive>{children}</LayoutResponsive>
-      </div>
+      <Suspense
+        fallback={
+          <div className="px-[2svh] h-[90svh] flex items-center justify-center">
+            <LoadingSpinner />
+          </div>
+        }
+      >
+        <ChatSideBar />
+        <div className="flex">
+          <LayoutResponsive>{children}</LayoutResponsive>
+        </div>
+      </Suspense>
     </div>
   );
 }

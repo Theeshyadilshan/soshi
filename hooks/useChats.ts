@@ -1,3 +1,4 @@
+'use client'
 import { fetchChatByIdAction, fetchChatsForUser } from "@/actions/chat";
 import {
   useQuery,

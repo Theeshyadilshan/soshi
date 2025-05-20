@@ -4,7 +4,8 @@ import Image from "next/image";
 import Profile from "@/public/assets/profile.png";
 import { FaUser } from "react-icons/fa";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/authOptions";
+
 import {
   DropdownMenu,
   DropdownMenuContent,

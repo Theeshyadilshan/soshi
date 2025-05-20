@@ -1,4 +1,4 @@
-import Image from "next/image";
+'use client'
 import React, { useRef, useState, useEffect } from "react";
 import ShortLikeButton from "./ShortLikeButton";
 import ShortDislikeButton from "./ShortDislikeButton";

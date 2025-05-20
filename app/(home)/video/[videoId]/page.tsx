@@ -38,7 +38,7 @@ export default async function VideoPage({
         thumbnail={video.thumbnail}
         thumbnailKey={video.thumbnailKey}
       />
-      <div className="xl:flex my-7">
+      <div className="xl:flex mt-3 mb-7">
         <div className="xl:mx-7 w-full">
           <Image
             src={video.thumbnail}

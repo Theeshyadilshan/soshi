@@ -54,7 +54,7 @@ export default function VideoAction({
     <div className="flex justify-end">
       <button
         onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className="px-4 py-2 border-2 mt-2 mx-3 border-primary-blue text-primary-blue cursor-pointer font-medium rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+        className="px-4 py-2 border-2 mt-3 mx-3 border-primary-blue text-primary-blue cursor-pointer font-medium rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
       >
         Action
       </button>

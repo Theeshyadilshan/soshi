@@ -1,6 +1,7 @@
 "use server";
 
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/authOptions";
+
 import prisma from "@/lib/prisma";
 import { connectSocketWithSession } from "@/lib/socket";
 import { deleteFile, uploadFile } from "@/lib/storage";

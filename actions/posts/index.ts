@@ -1,6 +1,7 @@
 "use server";
 
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/authOptions";
+
 import prisma from "@/lib/prisma";
 import { uploadFile } from "@/lib/storage";
 import { formatError } from "@/lib/utils";

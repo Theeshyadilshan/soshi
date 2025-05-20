@@ -1,15 +1,18 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import VideoCard from "./_components/VideoCard";
-import { useEffect, useRef, useState } from "react";
+
+import { useEffect, useState } from "react";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import VideoCardShimmer from "./_components/VideoCardShimmer";
 import { PROFILE_IMG } from "@/lib/utils";
 import { useInView } from "react-intersection-observer";
+import dynamic from "next/dynamic";
+
+const VideoCard = dynamic(() => import("./_components/VideoCard"), {
+  ssr: false,
+});
 
 export default function Home() {
-  const { data: session, status } = useSession();
   const { fetchVideos, videos, videoDataLoading,totalPages,clearVideos } = useVideoUploadStore();
   const [page, setPage] = useState(1);
   const { ref, inView } = useInView({

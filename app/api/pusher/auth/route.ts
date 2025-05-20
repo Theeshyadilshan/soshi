@@ -1,7 +1,8 @@
 import { getServerSession } from "next-auth";
 import { pusher } from "@/lib/pusher";
 import { NextResponse } from "next/server";
-import { authOptions } from "../../auth/[...nextauth]/route";
+import { authOptions } from "@/lib/authOptions";
+
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);

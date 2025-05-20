@@ -16,7 +16,8 @@ import {
 import SideBarContent from "./SideBarContent";
 import NavBarDrawerIcon from "./NavBarDrawerIcon";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/authOptions";
+
 import Link from "next/link";
 import UploadIcon from "./UploadIcon";
 import SearchIcon from "./SearchIcon";
@@ -24,9 +25,7 @@ import VideoUploadDialog from "./VideoUploadDialog";
 import VideoIcon from "./VideoIcon";
 import ShortUploadDialog from "./ShortUploadDialog";
 import SearchBarPc from "./SearchBarPc";
-import SuggestionsCard from "./SuggetionsCardPc";
-import SearchBarMobile from "./SearchBarMobile";
-import { useState } from "react";
+
 
 export default async function NavBar() {
   const session = await getServerSession(authOptions);

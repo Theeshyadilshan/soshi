@@ -64,9 +64,11 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
           setIsMenuOpen(false);
         }
       };
-      document.addEventListener("mousedown", handleClickOutside);
+      if (typeof window !== "undefined")
+        document.addEventListener("mousedown", handleClickOutside);
       return () => {
-        document.removeEventListener("mousedown", handleClickOutside);
+        if (typeof window !== "undefined")
+          document.removeEventListener("mousedown", handleClickOutside);
       };
     }, []);
 

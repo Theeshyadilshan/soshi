@@ -22,7 +22,11 @@ import { Button } from "@/components/ui/button";
 import { AnimatedError } from "@/components/AnimatedError";
 import { PROFILE_IMG } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { updatePostDescriptionAction } from "@/actions/posts";
+import {
+  toggleLike as toggleLikeAction,
+  toggleDisLike as toggleDisLikeActiob,
+  updatePostDescriptionAction,
+} from "@/actions/posts";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -97,6 +101,7 @@ export default function PostCard({
           prev.filter((dislike) => dislike.userId !== userId)
         );
       }
+      toggleLikeAction(postId);
     } else {
       // Use global state management
       toggleLike(postId, userId);
@@ -126,6 +131,7 @@ export default function PostCard({
         ]);
         setLocalLikes((prev) => prev.filter((like) => like.userId !== userId));
       }
+      toggleLikeAction(postId);
     } else {
       // Use global state management
       toggleDisLike(postId, userId);
@@ -255,13 +261,14 @@ export default function PostCard({
           )}
           {image && (
             <Link href={`/posts/${postId}`}>
-            <Image
-              src={image}
-              alt="post-img"
-              className="mx-auto object-scale-down max-h-[600px]"
-              width={800}
-              height={450}
-            /></Link>
+              <Image
+                src={image}
+                alt="post-img"
+                className="mx-auto object-scale-down max-h-[600px]"
+                width={800}
+                height={450}
+              />
+            </Link>
           )}
         </div>
       </div>
