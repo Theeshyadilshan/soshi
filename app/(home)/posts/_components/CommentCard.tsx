@@ -77,7 +77,7 @@ export default function CommentCard({
           </div>
         </div>
         <div>
-          <div className="flex gap-2">
+          <div className="flex">
             <CommentLikeIcon
               value={commentLikes.length}
               onClick={() => (user ? handleToggleLike(commentId) : openDialog())}

@@ -7,7 +7,7 @@ export default function ThreeDotsIcon({ className }: ThreeDotsIconProps) {
   return (
     <div
       className={cn(
-        "p-1  rounded-sm cursor-pointer w-fit mx-2",
+        "p-1  rounded-sm cursor-pointer w-fit",
         className
       )}
     >
