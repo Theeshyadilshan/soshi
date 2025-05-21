@@ -9,6 +9,7 @@ import { useSession } from "next-auth/react";
 import ReactPlayer from "react-player";
 import type ReactPlayerType from "react-player";
 import { toggleshortDisLike, toggleshortLike } from "@/actions/short";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 export type LikeDislike = {
   id: number;
@@ -156,6 +157,7 @@ export default function ShortPlayer({
   const user = session.data?.user;
   const isAdmin = user?.isAdmin;
   const isOwner = Number(user?.id) === ownerId;
+  const { openDialog } = useAuthDialogStore();
 
   return (
     <div className="flex items-center gap-3">
@@ -256,13 +258,23 @@ export default function ShortPlayer({
       <div className="flex flex-col gap-3 max-[450px]:absolute max-[450px]:text-white right-2">
         <ShortLikeButton
           likes={isSearched ? localLikes : likes}
-          toggleLike={isSearched ? handleLocalToggleLike : handleToggleLike}
+          toggleLike={
+            user
+              ? isSearched
+                ? handleLocalToggleLike
+                : handleToggleLike
+              : openDialog
+          }
           userId={userId ? Number(userId) : null}
         />
         <ShortDislikeButton
           disLikes={isSearched ? localDislikes : disLikes}
           toggleDisLike={
-            isSearched ? handleLocalToggleDisLike : handleToggleDisLike
+            user
+              ? isSearched
+                ? handleLocalToggleDisLike
+                : handleToggleDisLike
+              : openDialog
           }
           userId={userId ? Number(userId) : null}
         />

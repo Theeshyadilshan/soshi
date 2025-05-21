@@ -11,6 +11,7 @@ import React from "react";
 import { createChatIfNotExists } from "@/actions/chat";
 import { useRouter } from "next/navigation";
 import { PROFILE_IMG } from "@/lib/utils";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 export default function UserProfile() {
   const params = useParams();
@@ -20,18 +21,19 @@ export default function UserProfile() {
   const { getUserDetails, toggleFollow } = useUser();
   const { data, isLoading } = getUserDetails(Number(userId));
   const user = data?.user;
-  const router = useRouter()
+  const router = useRouter();
 
   const pathname = usePathname();
   const isActive = (link: string) => {
     return pathname === link ? "bg-[#F2EDED]" : "bg-[#FFF]";
   };
-  const sendMsg = async() => {
+  const sendMsg = async () => {
     if (user) {
       const chat = await createChatIfNotExists(user.id);
-      router.push(`/chat/?chatId=${chat.chat?.id}`)
+      router.push(`/chat/?chatId=${chat.chat?.id}`);
     }
   };
+  const { openDialog } = useAuthDialogStore();
   return (
     <div>
       <div className="flex justify-center my-4">
@@ -71,7 +73,9 @@ export default function UserProfile() {
                 ) : (
                   <PrimaryButton
                     className="h-[41px] w-[126px] max-md:h-[38px] max-md:w-[121px] text-sm font-normal"
-                    onClick={() => toggleFollow.mutate(Number(userId))}
+                    onClick={() => {
+                      currentUser ? toggleFollow.mutate(Number(userId)) : openDialog();
+                    }}
                   >
                     {user?.followers.some(
                       (follower) =>
@@ -81,9 +85,11 @@ export default function UserProfile() {
                       : "Follow"}
                   </PrimaryButton>
                 )}
-                <button onClick={sendMsg}>
-                  <BiMessageRounded size={30} />
-                </button>
+                {currentUser && (
+                  <button onClick={sendMsg}>
+                    <BiMessageRounded size={30} />
+                  </button>
+                )}
               </div>
             </div>
           </div>

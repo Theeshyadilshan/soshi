@@ -1,6 +1,5 @@
 "use client";
 import { motion } from "framer-motion";
-import ThreeDotsIcon from "@/components/ThreeDotsIcon";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -18,6 +17,7 @@ import { MdDeleteOutline } from "react-icons/md";
 import VideoEditDialog from "@/components/VideoEditDialog";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { BsThreeDotsVertical } from "react-icons/bs";
 
 export default function VideoAction({
   videoId,
@@ -59,14 +59,12 @@ export default function VideoAction({
   }, []);
   return (
     <div className="flex justify-end">
-      {(isAdmin || isOwner) && (
-        <button
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="px-4 py-2 border-2 mt-3 mx-3 border-primary-blue text-primary-blue cursor-pointer font-medium rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
-        >
-          Action
-        </button>
-      )}
+      <div
+        className="p-1 border border-black rounded-md relative"
+        onClick={() => setIsMenuOpen(!isMenuOpen)}
+      >
+        <BsThreeDotsVertical />
+      </div>
 
       {isMenuOpen && (
         <motion.div
@@ -75,7 +73,7 @@ export default function VideoAction({
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.2 }}
-          className="absolute right-0 mt-2 w-32 bg-white shadow-lg rounded-md p-2 z-[10]"
+          className="absolute mt-2 w-32 bg-white shadow-lg rounded-md p-2 z-[10]"
         >
           {isOwner && (
             <button

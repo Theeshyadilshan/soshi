@@ -47,20 +47,21 @@ export default function ReplyCard({
           </div>
         </div>
         <div className="flex flex-col items-end">
-          {Number(user?.id) === repliedUserId || user?.isAdmin}
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <ThreeDotsIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem
-                onClick={() => deleteReply(replyId)}
-                className="text-red-500"
-              >
-                🗑 Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {(Number(user?.id) === repliedUserId || user?.isAdmin) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <ThreeDotsIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem
+                  onClick={() => deleteReply(replyId)}
+                  className="text-red-500"
+                >
+                  🗑 Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <h5 className="text-[10px] text-slate-600 mt-2 whitespace-nowrap">
             {formatDateFromNow(createdAt)}
           </h5>

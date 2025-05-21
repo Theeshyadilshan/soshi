@@ -15,6 +15,7 @@ import Image from "next/image";
 import ReplySection from "./ReplySection";
 import { useState } from "react";
 import useVideoComments from "@/hooks/useVideoComments";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 interface PostCommentLike {
   id: number;
@@ -59,8 +60,7 @@ export default function CommentCard({
   const handleToggleLike = (commentId: number) => {
     toggleCommentLikeMutation.mutate({ commentId, videoId });
   };
-  console.log(typeof userId, typeof commentedUserId);
-
+  const { openDialog } = useAuthDialogStore();
   return (
     <div className="mb-3 bg-white p-4  rounded-lg ">
       <div className="flex justify-between items-start">
@@ -81,7 +81,9 @@ export default function CommentCard({
           <div className="flex gap-2">
             <CommentLikeIcon
               value={commentLikes.length}
-              onClick={() => handleToggleLike(commentId)}
+              onClick={() => {
+                user ? handleToggleLike(commentId) : openDialog();
+              }}
               className={
                 commentLikes.some((like) => like.userId === +userId!)
                   ? "bg-cusBlue"

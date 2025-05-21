@@ -7,14 +7,20 @@ import { useVideoUploadStore } from "@/store/useVideoStore";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import React, { useEffect, useRef } from "react";
+import VideoAction from "./VideoAction";
+import { useAuthDialogStore } from "@/store/useAuthDialogStore";
 
 interface VideoDetailsProps {
   title: string;
   userName: string;
   views: number;
   createdAt: Date;
+  description: string;
+  thumbnail: string;
+  thumbnailKey: string | null;
   profileImage: string;
   videoId: string;
+  ownerId: number;
 }
 
 export default function VideoDetails({
@@ -22,7 +28,11 @@ export default function VideoDetails({
   userName,
   views,
   createdAt,
+  description,
+  thumbnail,
+  thumbnailKey,
   profileImage,
+  ownerId,
   videoId,
 }: VideoDetailsProps) {
   const {
@@ -36,6 +46,11 @@ export default function VideoDetails({
   const { data } = useSession();
   const userId = Number(data?.user.id);
   const ref = useRef(true);
+
+  const user = data?.user;
+  const isAdmin = user?.isAdmin;
+  const isOwner = Number(user?.id) === ownerId;
+  const { openDialog } = useAuthDialogStore();
 
   useEffect(() => {
     if (ref.current) {
@@ -74,17 +89,34 @@ export default function VideoDetails({
         <div className="flex gap-2 mt-2">
           <LikeIcon
             value={videoLikes.length}
-            onClick={() => toggleLike(videoId, userId)}
+            onClick={() => {
+              user ? toggleLike(videoId, userId) : openDialog();
+            }}
           />
           <DisLikeIcon
             value={videoDisLikes.length}
-            onClick={() => toggleDisLike(videoId, userId)}
+            onClick={() => {
+              user ? toggleDisLike(videoId, userId) : openDialog();
+            }}
           />
+          {(isOwner || isAdmin) && (
+            <VideoAction
+              videoId={videoId}
+              title={title}
+              description={description}
+              thumbnail={thumbnail}
+              thumbnailKey={thumbnailKey}
+              ownerId={ownerId}
+            />
+          )}
         </div>
       ) : (
         <div className="flex gap-2 mt-2">
           <div className="w-10 h-8 rounded-sm bg-gray-300 animate-pulse" />
           <div className="w-10 h-8 rounded-sm bg-gray-300 animate-pulse" />
+          {(isOwner || isAdmin) && (
+            <div className="w-10 h-8 rounded-sm bg-gray-300 animate-pulse" />
+          )}
         </div>
       )}
     </div>

@@ -33,14 +33,6 @@ export default async function VideoPage({
 
   return (
     <>
-      <VideoAction
-        videoId={videoId}
-        title={video.title}
-        description={video.description}
-        thumbnail={video.thumbnail}
-        thumbnailKey={video.thumbnailKey}
-        ownerId={video.userId}
-      />
       <div className="xl:flex mt-3 mb-7">
         <div className="xl:mx-7 w-full">
           <Image
@@ -58,6 +50,10 @@ export default async function VideoPage({
             createdAt={video.createdAt}
             userName={video.user.name}
             videoId={videoId}
+            description={video.description}
+            thumbnail={video.thumbnail}
+            thumbnailKey={video.thumbnailKey}
+            ownerId={video.userId}
           />
           <VideoDescription description={video.description} />
           <CommentsSection isCommentOpen={true} videoId={videoId} />

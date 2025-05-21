@@ -8,6 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import ReplyCard from "./ReplyCard";
 import { AnimatedError } from "@/components/AnimatedError";
 import useShortCommentReplies from "@/hooks/useShortCommentReplies";
+import { useSession } from "next-auth/react";
 
 type ReplyFormData = {
   reply: string;
@@ -52,6 +53,9 @@ export default function ReplySection({
     }
   }, [createCommentReply.isError, createCommentReply.isSuccess, reset]);
 
+  const session = useSession();
+  const user = session.data?.user;
+
   const replyVariants = {
     hidden: { opacity: 0, y: -20 },
     visible: { opacity: 1, y: 0 },
@@ -70,20 +74,22 @@ export default function ReplySection({
           transition={{ duration: 0.3 }}
         >
           <div className="h-[1px] bg-slate-600 mb-3 mt-1"></div>
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="border-[1px] border-[#00000099] rounded-md pl-3 pr-5 flex items-center bg-white"
-          >
-            <input
-              {...register("reply")}
-              type="text"
-              className="border-none outline-none py-3 w-full placeholder:text-black text-sm placeholder:text-sm"
-              placeholder="Type A Reply"
-            />
-            <button type="submit">
-              <IoMdSend size={20} />
-            </button>
-          </form>
+          {user && (
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="border-[1px] border-[#00000099] rounded-md pl-3 pr-5 flex items-center bg-white"
+            >
+              <input
+                {...register("reply")}
+                type="text"
+                className="border-none outline-none py-3 w-full placeholder:text-black text-sm placeholder:text-sm"
+                placeholder="Type A Reply"
+              />
+              <button type="submit">
+                <IoMdSend size={20} />
+              </button>
+            </form>
+          )}
           <AnimatedError isVisible={!!errors.reply}>
             {errors.reply?.message}
           </AnimatedError>
