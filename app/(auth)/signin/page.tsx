@@ -51,7 +51,7 @@ export default function Page() {
           className="bg-primary-blue flex flex-col items-center justify-center text-white max-md:hidden"
         >
           <h2 className="font-bold text-[40px] mb-10">Welcome</h2>
-          <Image src={SignInImg} alt="signin" width={393} height={292} />
+          <Image src={SignInImg} alt="signin page image" width={393} height={292} />
           <h4 className="text-sm mt-3">Don’t have an account ? </h4>
           <Link href="/signup" className="font-semibold underline mt-1">
             SIGN UP

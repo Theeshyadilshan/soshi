@@ -16,6 +16,7 @@ import {
 } from "./ui/dropdown-menu";
 import Link from "next/link";
 import LogoutButton from "./LogoutButton";
+import DynamicImage from "./DynamicImage";
 
 export default async function ProfileIcon() {
   const session = await getServerSession(authOptions);
