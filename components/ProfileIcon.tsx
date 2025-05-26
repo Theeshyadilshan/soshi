@@ -33,21 +33,20 @@ export default async function ProfileIcon() {
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="mr-2">
-        <DropdownMenuLabel>
-          <Link href="/profile">My Account</Link>
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>My Account</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
-          <div className="flex items-center gap-2">
-            <div className="p-1 rounded-sm bg-[#A9DEF9]">
-              <FaUser />
+          <Link href={`/user/${session?.user.id}`}>
+            <div className="flex items-center gap-2">
+              <div className="p-1 rounded-sm bg-[#A9DEF9]">
+                <FaUser />
+              </div>
+              <h4>{session?.user?.name}</h4>
             </div>
-            <h4>{session?.user?.name}</h4>
-          </div>
-          
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem>
-          <LogoutButton/>
+          <LogoutButton />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

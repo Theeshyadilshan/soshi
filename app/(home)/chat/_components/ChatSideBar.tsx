@@ -26,7 +26,7 @@ export default function ChatSideBar() {
           <div className="flex items-center justify-center h-full">
             <LoadingSpinner />
           </div>
-        ) : (
+        ) : (data ?? []).length > 0 ? (
           data?.map((user) => (
             <UserTile
               key={user.id}
@@ -37,9 +37,11 @@ export default function ChatSideBar() {
                   (user) => user.id !== Number(session?.user.id)
                 )[0].name
               }
-              lastMsg={user.messages[0].content}
+              lastMsg={user.messages[0]?.content}
             />
           ))
+        ) : (
+          <div className="mt-5 mx-2 text-slate-500">No Conversations yet</div>
         )}
       </div>
     </div>

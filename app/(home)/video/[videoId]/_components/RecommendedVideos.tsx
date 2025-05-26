@@ -15,15 +15,15 @@ export default function RecommendedVideos({ videoId }: { videoId: string }) {
     fetchVideoRecommendations(videoId);
   }, []);
   return (
-    <div className="pr-3 max-xl:pl-3 mt-3 max-w-[500px] mx-auto ">
+    <div className="pr-3 max-xl:pl-3 mt-3 mx-auto min-w-[300px]">
       {videoRecommendationsLoading ? (
         Array.from({ length: 10 }).map((_, index) => (
           <div className="flex flex-col items-center mb-3" key={index}>
-            <VideoCardShimmer />
+            <VideoCardShimmer className="w-full"/>
           </div>
         ))
       ) : (
-        <div className="flex flex-col gap-3 w-[300px] mx-auto">
+        <div className="flex flex-col gap-3  mx-auto">
           {videoRecommendations.map((video) => (
             <VideoCard
               key={video.id}

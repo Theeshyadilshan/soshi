@@ -214,16 +214,16 @@ export default function ShortPlayer({
               //   setHasError(true);
               // }}
               onReady={handlePlayerReady}
-              onError={(e,g,x) => {
-                console.log(e,g,x);
-                
-                if (e === "hlsError") setHasError("Video is Processing");
+              onError={(e, g, x) => {
+                console.log(e, g, x);
+
+                if (g?.response?.code === 404) setHasError("Video is Processing");
               }}
               // onPlay={() => setPlaying(true)}
               // onPause={() => setPlaying(false)}
               config={{
                 file: {
-                  forceHLS: true,
+                  // forceHLS: true,
                   hlsOptions: {
                     enableWorker: true,
                   },
@@ -237,8 +237,6 @@ export default function ShortPlayer({
             style={{
               width: isMobile
                 ? "100vw"
-                : videoWidth
-                ? `${videoWidth}px`
                 : "305px",
               maxHeight: videoHeight ? `${videoHeight}px` : "509px",
             }}

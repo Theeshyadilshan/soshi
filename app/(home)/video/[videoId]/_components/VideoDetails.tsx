@@ -68,7 +68,7 @@ export default function VideoDetails({
   }, [userId, videoId]);
 
   return (
-    <div className="flex justify-between items-center mx-3">
+    <div className="flex justify-between items-center mx-3 gap-2">
       <div className="flex gap-2 mt-5">
         <Image
           src={profileImage}
@@ -78,7 +78,7 @@ export default function VideoDetails({
           className="h-fit"
         />
         <div>
-          <h2>{title}</h2>
+          <h2 className="line-clamp-1">{title}</h2>
           <h4 className="text-[10px] text-slate-500">{userName}</h4>
           <h4 className="text-[10px] text-slate-500">
             {views} views . {formatDateFromNow(createdAt)}
