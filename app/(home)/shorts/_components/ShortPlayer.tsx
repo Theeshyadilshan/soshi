@@ -100,7 +100,7 @@ export default function ShortPlayer({
   // ReactPlayer uses its own API, not the standard HTML5 video API
   const playerRef = useRef<ReactPlayerType>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
-  const [hasError, setHasError] = useState(false);
+  const [hasError, setHasError] = useState<string | null>(null);
   const [videoWidth, setVideoWidth] = useState(0);
   const [videoHeight, setVideoHeight] = useState(0);
   const [isReady, setIsReady] = useState(false);
@@ -181,44 +181,57 @@ export default function ShortPlayer({
             height: isMobile ? "90svh" : "",
           }}
         >
-          <ReactPlayer
-            ref={playerRef}
-            url={`https://vz-25a24807-b44.b-cdn.net/${videoId}/playlist.m3u8`}
-            loop
-            playing={playing}
-            controls={false}
-            width={isMobile ? "100vw" : "100%"}
-            height={isMobile ? "" : "509px"}
-            // onError={(e) => {
-            //   console.error("Video playback error:", e);
-            //   setHasError(true);
-            // }}
-            onReady={handlePlayerReady}
-            // onPlay={() => setPlaying(true)}
-            // onPause={() => setPlaying(false)}
-            config={{
-              file: {
-                forceHLS: true,
-                hlsOptions: {
-                  enableWorker: true,
-                },
-              },
-            }}
-          />
-
-          {/* {hasError && (
-            <div className="absolute inset-0 flex items-center justify-center">
+          {hasError ? (
+            <div
+              className="flex items-center justify-center"
+              style={{
+                height: isMobile ? "90svh" : "509px",
+                width: isMobile ? "100vw" : "305px",
+              }}
+            >
               <div className="text-white text-center">
-                <p className="mb-2">Unable to play video</p>
-                <button
-                  onClick={() => setHasError(false)}
-                  className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600"
-                >
-                  Retry
-                </button>
+                <div className="mb-4">
+                  {/* Processing spinner */}
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+                </div>
+                <p className="text-lg mb-2">{hasError}</p>
+                <p className="text-sm opacity-75 mb-4">
+                  Please wait while we prepare your video...
+                </p>
               </div>
             </div>
-          )} */}
+          ) : (
+            <ReactPlayer
+              ref={playerRef}
+              url={`https://vz-25a24807-b44.b-cdn.net/${videoId}/playlist.m3u8`}
+              loop
+              playing={playing}
+              controls={false}
+              width={isMobile ? "100vw" : "100%"}
+              height={isMobile ? "" : "509px"}
+              // onError={(e) => {
+              //   console.error("Video playback error:", e);
+              //   setHasError(true);
+              // }}
+              onReady={handlePlayerReady}
+              onError={(e) => {
+                console.log(e);
+                
+                if (e === "hlsError") setHasError("Video is Processing");
+              }}
+              // onPlay={() => setPlaying(true)}
+              // onPause={() => setPlaying(false)}
+              config={{
+                file: {
+                  forceHLS: true,
+                  hlsOptions: {
+                    enableWorker: true,
+                  },
+                },
+              }}
+            />
+          )}
+
           <div
             className={`absolute bottom-0 overflow-auto scrollbar-none`}
             style={{
@@ -254,42 +267,43 @@ export default function ShortPlayer({
           </div>
         </div>
       </div>
-
-      <div className="flex flex-col gap-3 max-[450px]:absolute max-[450px]:text-white right-2">
-        <ShortLikeButton
-          likes={isSearched ? localLikes : likes}
-          toggleLike={
-            user
-              ? isSearched
-                ? handleLocalToggleLike
-                : handleToggleLike
-              : openDialog
-          }
-          userId={userId ? Number(userId) : null}
-        />
-        <ShortDislikeButton
-          disLikes={isSearched ? localDislikes : disLikes}
-          toggleDisLike={
-            user
-              ? isSearched
-                ? handleLocalToggleDisLike
-                : handleToggleDisLike
-              : openDialog
-          }
-          userId={userId ? Number(userId) : null}
-        />
-
-        <ShortCommentButton videoId={videoId} />
-
-        {threeVertVisible && (isAdmin || isOwner) && (
-          <ShortMoreButton
-            description={description}
-            videoId={videoId}
-            isSearched={isSearched}
-            renderEdit={isOwner}
+      {!hasError && (
+        <div className="flex flex-col gap-3 max-[450px]:absolute max-[450px]:text-white right-2">
+          <ShortLikeButton
+            likes={isSearched ? localLikes : likes}
+            toggleLike={
+              user
+                ? isSearched
+                  ? handleLocalToggleLike
+                  : handleToggleLike
+                : openDialog
+            }
+            userId={userId ? Number(userId) : null}
           />
-        )}
-      </div>
+          <ShortDislikeButton
+            disLikes={isSearched ? localDislikes : disLikes}
+            toggleDisLike={
+              user
+                ? isSearched
+                  ? handleLocalToggleDisLike
+                  : handleToggleDisLike
+                : openDialog
+            }
+            userId={userId ? Number(userId) : null}
+          />
+
+          <ShortCommentButton videoId={videoId} />
+
+          {threeVertVisible && (isAdmin || isOwner) && (
+            <ShortMoreButton
+              description={description}
+              videoId={videoId}
+              isSearched={isSearched}
+              renderEdit={isOwner}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

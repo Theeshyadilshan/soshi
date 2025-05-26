@@ -16,6 +16,7 @@ import {
   searchSimilarVideosHomepage,
   updateVideoEmbedding,
 } from "@/lib/ai";
+import { setTimeout } from "timers/promises";
 
 interface BunnyCreateResponse {
   guid: string;
@@ -99,7 +100,6 @@ export async function uploadBunnyVideo(
     });
 
     const socket = await connectSocketWithSession();
-
     socket.emit("video-process", {
       success: true,
       videoId,
@@ -108,6 +108,8 @@ export async function uploadBunnyVideo(
 
     return { success: true, message: "Video uploaded successfully" };
   } catch (error: any) {
+    console.log(error);
+    
     throw error;
   }
 }
@@ -164,7 +166,6 @@ export async function getProcessingVideo() {
         userId: Number(session.user.id),
       },
     });
-
     const processingVideo = videos.find((video) => video.isUploading);
 
     if (processingVideo) {
@@ -188,12 +189,19 @@ export async function getVideos(page: number = 1, limit: number = 20) {
   const skip = (page - 1) * limit;
 
   try {
-    // Get total video count for pagination metadata
-    const totalVideos = await prisma.video.count();
+    // Get total video count for videos where isUploading is false
+    const totalVideos = await prisma.video.count({
+      where: {
+        isUploading: false,
+      },
+    });
 
     // If user is not logged in
     if (!session?.user) {
       const videos = await prisma.video.findMany({
+        where: {
+          isUploading: false,
+        },
         include: {
           user: {
             select: {
@@ -225,6 +233,9 @@ export async function getVideos(page: number = 1, limit: number = 20) {
       historyRes.uniqueLast4WithVideo.length === 0
     ) {
       const videos = await prisma.video.findMany({
+        where: {
+          isUploading: false,
+        },
         include: {
           user: {
             select: {
@@ -269,6 +280,7 @@ export async function getVideos(page: number = 1, limit: number = 20) {
     const videos = await prisma.video.findMany({
       where: {
         videoId: { in: similarIds },
+        isUploading: false,
       },
       include: {
         user: {
@@ -698,6 +710,7 @@ export const getVideoRecommendationsForVideo = async (videoId: string) => {
         videoId: {
           in: videoIds,
         },
+        isUploading: false,
       },
       include: {
         user: {
@@ -877,7 +890,7 @@ export async function updateVideo(videoId: string, formData: FormData) {
 export const getUsersVideos = async (userId: number) => {
   try {
     const videos = await prisma.video.findMany({
-      where: { userId },
+      where: { userId, isUploading: false },
       include: {
         user: {
           select: {

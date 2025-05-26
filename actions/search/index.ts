@@ -42,6 +42,7 @@ export const getSearchData = async (query: string, filters: Filters) => {
               },
             },
           ],
+          isUploading:false
         },
         include: { user: true },
         take: 10,
@@ -56,6 +57,7 @@ export const getSearchData = async (query: string, filters: Filters) => {
             contains: query,
             mode: "insensitive",
           },
+          isUploading:false
         },
         include: {
           user: true,
@@ -121,6 +123,7 @@ export const getSearchSuggestions = async (query: string) => {
             },
           },
         ],
+        isUploading:false
       },
       take: 2,
     });
@@ -134,6 +137,7 @@ export const getSearchSuggestions = async (query: string) => {
           contains: query,
           mode: "insensitive",
         },
+        isUploading:false
       },
       take: 2,
     });

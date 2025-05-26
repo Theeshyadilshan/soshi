@@ -137,7 +137,7 @@ app.prepare().then(() => {
         socket.to(`channel-${data.channel}`).emit("new-message", data.data);
       });
       socket.on("video-process", (data) => {
-        console.log(data);
+        console.log(`channel-${data.channel}`,data);
 
         socket.to(`channel-${data.channel}`).emit("video-process", data);
       });

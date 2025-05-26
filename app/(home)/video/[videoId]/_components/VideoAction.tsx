@@ -39,6 +39,7 @@ export default function VideoAction({
   const { deleteVideo } = useVideoUploadStore();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const session = useSession();
   const user = session.data?.user;
   const isAdmin = user?.isAdmin;
@@ -57,6 +58,7 @@ export default function VideoAction({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
   return (
     <div className="flex justify-end">
       <div
@@ -86,36 +88,43 @@ export default function VideoAction({
               ✎ Edit
             </button>
           )}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button className="w-full flex gap-1 items-center text-left text-red-500 px-2 py-1 hover:bg-gray-100">
-                <MdDeleteOutline size={20} /> Delete
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete
-                  your video and remove your data from our servers.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-red-600 hover:bg-red-500"
-                  onClick={async () => {
-                    await deleteVideo(videoId);
-                    router.replace("/");
-                  }}
-                >
-                  Continue
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <button 
+            onClick={() => {
+              setIsDeleteDialogOpen(true);
+              setIsMenuOpen(false); // Close menu
+            }}
+            className="w-full flex gap-1 items-center text-left text-red-500 px-2 py-1 hover:bg-gray-100"
+          >
+            <MdDeleteOutline size={20} /> Delete
+          </button>
         </motion.div>
       )}
+
+      {/* Move AlertDialog outside the conditional menu */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete
+              your video and remove your data from our servers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-500"
+              onClick={async () => {
+                await deleteVideo(videoId);
+                router.replace("/");
+              }}
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {open && (
         <VideoEditDialog
           open={open}

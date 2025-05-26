@@ -193,6 +193,9 @@ export async function getshorts(page: number = 1, limit: number = 20) {
     // If user is not logged in
     if (!session?.user) {
       const shorts = await prisma.short.findMany({
+        where: {
+          isUploading: false,
+        },
         include: {
           user: {
             select: {
@@ -226,6 +229,9 @@ export async function getshorts(page: number = 1, limit: number = 20) {
       historyRes.uniqueLast4Withshort.length === 0
     ) {
       const shorts = await prisma.short.findMany({
+        where: {
+          isUploading: false,
+        },
         include: {
           user: {
             select: {
@@ -265,6 +271,7 @@ export async function getshorts(page: number = 1, limit: number = 20) {
     const shorts = await prisma.short.findMany({
       where: {
         videoId: { in: similarIds },
+        isUploading: false,
       },
       include: {
         user: {
@@ -824,7 +831,7 @@ export async function updateshort(videoId: string, formData: FormData) {
 export const getUsersShorts = async (userId: number) => {
   try {
     const shorts = await prisma.short.findMany({
-      where: { userId },
+      where: { userId, isUploading: false },
       include: {
         user: {
           select: {

@@ -160,6 +160,8 @@ export default function VideoUploadDialog({
   useEffect(() => {
     if (socket)
       socket.on("video-process", (data: any) => {
+    console.log(',gfwehjdgjwegdj');
+    
         resetVideoProcessing();
         reset();
       });
