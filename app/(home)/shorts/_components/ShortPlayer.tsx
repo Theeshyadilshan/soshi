@@ -214,8 +214,8 @@ export default function ShortPlayer({
               //   setHasError(true);
               // }}
               onReady={handlePlayerReady}
-              onError={(e) => {
-                console.log(e);
+              onError={(e,g,x) => {
+                console.log(e,g,x);
                 
                 if (e === "hlsError") setHasError("Video is Processing");
               }}

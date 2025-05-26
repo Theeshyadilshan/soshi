@@ -70,6 +70,8 @@ export default function VideoEditDialog({
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(thumbnail);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const [thumbnailError, setThumbnailError] = useState("");
+
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setThumbnailFile(file);
@@ -84,11 +86,15 @@ export default function VideoEditDialog({
   };
 
   const onSubmit = async (data: VideoFormData) => {
+    setThumbnailError("");
     const formData = new FormData();
     formData.append("title", data.title);
     formData.append("description", data.description);
     if (thumbnailFile) {
       formData.append("thumbnail", thumbnailFile);
+    } else {
+      setThumbnailError("Thumbnail is required");
+      return;
     }
     const res = await updateVideo(videoId, formData);
     router.refresh();
@@ -193,6 +199,9 @@ export default function VideoEditDialog({
             />
           </div>
         )}
+        <AnimatedError isVisible={!!thumbnailError}>
+          {thumbnailError}
+        </AnimatedError>
       </div>
 
       <Button

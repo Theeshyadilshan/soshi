@@ -50,6 +50,8 @@ export default function VideoUploadDialog({
   } = useForm<VideoFormData>({
     resolver: zodResolver(videoSchema),
   });
+  const [thumbnailError, setThumbnailError] = useState("");
+  const [videoError, setVideoError] = useState("");
 
   const {} = useVideoUploadStore();
   const {
@@ -76,24 +78,24 @@ export default function VideoUploadDialog({
 
   const generateThumbnail = () => {
     if (!videoFile) return;
-  
+
     setIsGeneratingThumbnail(true);
-  
+
     const video = document.createElement("video");
     video.src = URL.createObjectURL(videoFile);
     video.crossOrigin = "anonymous";
     video.preload = "metadata";
-  
+
     video.onloadedmetadata = () => {
       // Make sure the video duration is more than 1 second
       video.currentTime = Math.min(1.5, video.duration - 0.1);
     };
-  
+
     video.onseeked = () => {
       const canvas = document.createElement("canvas");
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-  
+
       const ctx = canvas.getContext("2d");
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -114,13 +116,12 @@ export default function VideoUploadDialog({
         setIsGeneratingThumbnail(false);
       }
     };
-  
+
     video.onerror = () => {
       console.error("Error loading video");
       setIsGeneratingThumbnail(false);
     };
   };
-  
 
   const { socket } = useSocketIO();
 
@@ -144,24 +145,47 @@ export default function VideoUploadDialog({
   };
 
   const onSubmit = async (data: VideoFormData) => {
+    const errors: { video?: string; thumbnail?: string } = {};
+
+    // Validate video
+    if (!videoFile) {
+      errors.video = "Video is required";
+    }
+
+    // Validate thumbnail
+    if (!thumbnailFile) {
+      errors.thumbnail = "Thumbnail is required";
+    }
+
+    // If there are any errors, show them and stop
+    if (errors.video || errors.thumbnail) {
+      setVideoError(errors.video || "");
+      setThumbnailError(errors.thumbnail || "");
+      return;
+    }
+
+    // Clear any previous errors
+    setVideoError("");
+    setThumbnailError("");
+
+    // Prepare the form data
     const formData = new FormData();
     formData.append("title", data.title);
     formData.append("description", data.description);
-    if (videoFile) {
-      formData.append("file", videoFile);
-    }
-    if (thumbnailFile) {
-      formData.append("thumbnail", thumbnailFile);
-    }
+    formData.append("file", videoFile!);
+    formData.append("thumbnail", thumbnailFile!);
+
+    // Save title (optional, depends on your UX)
     setVideoTitle(data.title);
-    await upload(formData);
+
+  
+      await upload(formData);
+ 
   };
 
   useEffect(() => {
     if (socket)
       socket.on("video-process", (data: any) => {
-    console.log(',gfwehjdgjwegdj');
-    
         resetVideoProcessing();
         reset();
       });
@@ -258,14 +282,20 @@ export default function VideoUploadDialog({
                 />
               </label>
             )}
+            <AnimatedError isVisible={!!videoError}>{videoError}</AnimatedError>
           </div>
 
           <div className="mx-5 mt-3">
             <div className="flex justify-end">
               {videoFile && (
-                <button onClick={generateThumbnail} disabled={isGeneratingThumbnail}>
+                <button
+                  onClick={generateThumbnail}
+                  disabled={isGeneratingThumbnail}
+                >
                   <PiMagicWandFill
-                    className={`border m-1 rounded-sm cursor-pointer ${isGeneratingThumbnail &&'animate-spin'}`}
+                    className={`border m-1 rounded-sm cursor-pointer ${
+                      isGeneratingThumbnail && "animate-spin"
+                    }`}
                     size={25}
                   />
                 </button>
@@ -301,6 +331,9 @@ export default function VideoUploadDialog({
                 />
               </label>
             )}
+            <AnimatedError isVisible={!!thumbnailError}>
+              {thumbnailError}
+            </AnimatedError>
           </div>
 
           <Button

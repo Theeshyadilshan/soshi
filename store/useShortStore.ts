@@ -149,6 +149,14 @@ export const useShortUploadStore = create<ShortUploadState>((set, get) => ({
 
     try {
       const response = await uploadshort(formData);
+      set({
+        processingLoading: false,
+        shortFile: null,
+        shortUrl: null,
+        thumbnailFile: null,
+        thumbnailUrl: null,
+        shortTitle: null,
+      });
       if (!response.success) {
         set({ uploadStatus: `Error: ${response.error || "Unknown error"}` });
       }

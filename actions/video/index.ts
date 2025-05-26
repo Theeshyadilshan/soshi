@@ -99,17 +99,16 @@ export async function uploadBunnyVideo(
       data: { isUploading: false },
     });
 
-    const socket = await connectSocketWithSession();
-    socket.emit("video-process", {
-      success: true,
-      videoId,
-      channel: userId,
-    });
+    // const socket = await connectSocketWithSession();
+    // socket.emit("video-process", {
+    //   success: true,
+    //   videoId,
+    //   channel: userId,
+    // });
 
     return { success: true, message: "Video uploaded successfully" };
   } catch (error: any) {
     console.log(error);
-    
     throw error;
   }
 }
@@ -127,9 +126,9 @@ export async function uploadVideo(formData: FormData) {
   if (!title || !description) {
     return { success: false, error: "Title and Description are required" };
   }
+  const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
+  const videoId = await createVideoId(libraryId, title);
   try {
-    const libraryId = process.env.BUNNY_VIDEO_LIBRARY_ID!;
-    const videoId = await createVideoId(libraryId, title);
     const thumbnailUrl = await uploadFile(thumbnail!);
     const text = `Title: ${title} Description : ${htmlToText(description)}`;
 
@@ -146,10 +145,16 @@ export async function uploadVideo(formData: FormData) {
       },
     });
     await generateAndStoreVideoEmbedding(videoId, text);
-    uploadBunnyVideo(formData, libraryId, videoId, Number(session?.user.id));
+    await uploadBunnyVideo(
+      formData,
+      libraryId,
+      videoId,
+      Number(session?.user.id)
+    );
 
     return { success: true, message: "Video uploaded successfully", video };
   } catch (error) {
+    await prisma.video.delete({ where: { videoId } });
     return { success: false, error: formatError(error) };
   }
 }

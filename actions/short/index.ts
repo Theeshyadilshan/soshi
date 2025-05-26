@@ -96,13 +96,13 @@ export async function uploadBunnyshort(
       data: { isUploading: false },
     });
 
-    const socket = await connectSocketWithSession();
+    // const socket = await connectSocketWithSession();
 
-    socket.emit("short-process", {
-      success: true,
-      videoId,
-      channel: userId,
-    });
+    // socket.emit("short-process", {
+    //   success: true,
+    //   videoId,
+    //   channel: userId,
+    // });
 
     return { success: true, message: "short uploaded successfully" };
   } catch (error: any) {
@@ -143,7 +143,7 @@ export async function uploadshort(formData: FormData) {
       },
     });
     await generateAndStoreShortEmbedding(videoId, text);
-    uploadBunnyshort(formData, libraryId, videoId, Number(session?.user.id));
+    await uploadBunnyshort(formData, libraryId, videoId, Number(session?.user.id));
 
     return { success: true, message: "short uploaded successfully", short };
   } catch (error) {

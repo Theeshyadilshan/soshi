@@ -69,6 +69,8 @@ export default function ShortUploadDialog({
   const shortRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const [videoError, setVideoError] = useState("");
+
   const togglePlayPause = () => {
     const short = shortRef.current;
     if (short) {
@@ -85,58 +87,58 @@ export default function ShortUploadDialog({
   const [isGeneratingThumbnail, setIsGeneratingThumbnail] = useState(false);
 
   const generateThumbnail = (shortFile: File): Promise<File | null> => {
-  return new Promise((resolve) => {
-    if (!shortFile) {
-      resolve(null);
-      return;
-    }
-
-    const short = document.createElement("video");
-    short.src = URL.createObjectURL(shortFile);
-    short.crossOrigin = "anonymous";
-    short.preload = "metadata";
-
-    short.onloadedmetadata = () => {
-      short.currentTime = Math.min(1.5, short.duration - 0.1);
-    };
-
-    short.onseeked = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = short.videoWidth;
-      canvas.height = short.videoHeight;
-
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(short, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              const thumbnail = new File([blob], "thumbnail.png", {
-                type: "image/png",
-              });
-              resolve(thumbnail);
-            } else {
-              resolve(null);
-            }
-          },
-          "image/png",
-          1.0
-        );
-      } else {
+    return new Promise((resolve) => {
+      if (!shortFile) {
         resolve(null);
+        return;
       }
-    };
 
-    short.onerror = () => {
-      console.error("Error loading short");
-      resolve(null);
-    };
-  });
-};
+      const short = document.createElement("video");
+      short.src = URL.createObjectURL(shortFile);
+      short.crossOrigin = "anonymous";
+      short.preload = "metadata";
+
+      short.onloadedmetadata = () => {
+        short.currentTime = Math.min(1.5, short.duration - 0.1);
+      };
+
+      short.onseeked = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = short.videoWidth;
+        canvas.height = short.videoHeight;
+
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(short, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                const thumbnail = new File([blob], "thumbnail.png", {
+                  type: "image/png",
+                });
+                resolve(thumbnail);
+              } else {
+                resolve(null);
+              }
+            },
+            "image/png",
+            1.0
+          );
+        } else {
+          resolve(null);
+        }
+      };
+
+      short.onerror = () => {
+        console.error("Error loading short");
+        resolve(null);
+      };
+    });
+  };
 
   const { socket } = useSocketIO();
 
-  const shortInputRef = useRef<HTMLInputElement>(null)
+  const shortInputRef = useRef<HTMLInputElement>(null);
 
   const handleshortChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
@@ -147,18 +149,35 @@ export default function ShortUploadDialog({
   };
 
   const onSubmit = async (data: ShortFormData) => {
-    const formData = new FormData();
-    formData.append("description", data.description);
-    if (shortFile) {
-      formData.append("file", shortFile);
-      const thumbnail=await generateThumbnail(shortFile)
-      if (thumbnail) {
+  // Clear previous video error
+  setVideoError("");
+
+  // Validate video file
+  if (!shortFile) {
+    setVideoError("Video is required");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("description", data.description);
+  formData.append("file", shortFile);
+
+  try {
+    // Generate thumbnail (optional, but won’t set error if it fails)
+    const thumbnail = await generateThumbnail(shortFile);
+    if (thumbnail) {
       formData.append("thumbnail", thumbnail);
-      setThumbnailFile(thumbnail)
+      setThumbnailFile(thumbnail);
     }
-    }
+
+    // Upload
     await upload(formData);
-  };
+  } catch (error) {
+    console.error("Upload error:", error);
+    // Optionally: show a user-friendly error message
+  }
+};
+
 
   useEffect(() => {
     if (socket)
@@ -233,8 +252,8 @@ export default function ShortUploadDialog({
                   size={25}
                   onClick={clearshort}
                 />
-           
-                  <video
+
+                <video
                   ref={shortRef}
                   width="100%"
                   key={shortUrl}
@@ -243,8 +262,7 @@ export default function ShortUploadDialog({
                   <source src={shortUrl} type={shortFile.type} />
                   Your browser does not support the short tag.
                 </video>
-      
-                
+
                 <div className="absolute inset-0 flex items-center justify-center text-white z-10 pointer-events-none">
                   {isPlaying ? (
                     <IoMdPause size={40} className="opacity-70" />
@@ -270,6 +288,7 @@ export default function ShortUploadDialog({
                 />
               </label>
             )}
+            <AnimatedError isVisible={!!videoError}>{videoError}</AnimatedError>
           </div>
           <Button
             type="submit"

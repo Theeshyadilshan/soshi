@@ -147,6 +147,14 @@ export const useVideoUploadStore = create<VideoUploadState>((set, get) => ({
 
     try {
       const response = await uploadVideo(formData);
+      set({
+        processingLoading: false,
+        videoFile: null,
+        videoUrl: null,
+        thumbnailFile: null,
+        thumbnailUrl: null,
+        videoTitle: null,
+      });
       if (!response.success) {
         set({ uploadStatus: `Error: ${response.error || "Unknown error"}` });
       }

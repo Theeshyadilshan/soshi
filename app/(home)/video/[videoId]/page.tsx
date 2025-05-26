@@ -25,7 +25,6 @@ export default async function VideoPage({
 
   const { video } = await getVideoById(videoId);
   const res = await retrieveUnique();
-  console.log(res);
 
   if (!video) {
     return <h2 className="text-lg text-center font-bold">Video Not found</h2>;

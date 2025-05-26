@@ -20,7 +20,7 @@ export default function Home() {
   });
 
   useEffect(() => {
-      fetchVideos(page, 10);
+      fetchVideos(page, 12);
   }, [page]);
   
   useEffect(() => {
