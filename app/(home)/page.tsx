@@ -58,7 +58,7 @@ export default function Home() {
     })}
 
       {videoDataLoading &&
-        Array.from({ length: 8 }).map((_, key) => (
+        Array.from({ length: 12 }).map((_, key) => (
           <VideoCardShimmer key={key} className="w-full" />
         ))}
     </div>

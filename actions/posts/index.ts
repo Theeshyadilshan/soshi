@@ -517,6 +517,7 @@ export const deletePostAction = async (postId: number) => {
 export const getUsersPosts = async (userId: number) => {
   try {
     const posts = await prisma.post.findMany({
+      where: { userId },
       include: {
         user: true,
         likes: true,

@@ -3,9 +3,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   UploadIcon as UploadRadixIcon,
-  ArchiveIcon,
   VideoIcon,
 } from "@radix-ui/react-icons";
+import { SiYoutubeshorts } from "react-icons/si";
 import VideoUploadDialog from "./VideoUploadDialog";
 import ShortUploadDialog from "./ShortUploadDialog";
 
@@ -36,7 +36,7 @@ export default function UploadIcon() {
           <ShortUploadDialog>
             <div className="flex items-center gap-2 p-2 cursor-pointer">
               <div className="p-1 rounded-sm bg-[#A9DEF9]">
-                <ArchiveIcon />
+                <SiYoutubeshorts/>
               </div>
               <h5 className="text-sm">Short</h5>
             </div>
