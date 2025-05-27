@@ -14,7 +14,7 @@ export default function SuggestionsCard({
   return (
     <div
       onClick={onClick}
-      className="absolute bg-white rounded-2xl overflow-hidden md:hidden w-[272px] top-15 -left-1 shadow-lg border border-gray-100 transition-all duration-300"
+      className="absolute bg-white rounded-2xl overflow-auto md:hidden max-h-[300px]  w-full top-15 -left-1 shadow-lg border border-gray-100 transition-all duration-300"
     >
       <div className="p-3 border-b border-gray-100">
         <h2 className="text-base font-semibold text-gray-800">Suggestions</h2>

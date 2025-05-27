@@ -83,8 +83,8 @@ export const SocketIOProvider = ({
       peer ??
       new Peer(session.user.id, {
         host: window.location.hostname,
-        port: 9000,
-        path: "/myapp",
+        port: 3000,
+        path: "/peerjs/myapp",
       });
 
     peerInstance?.on("open", (id: string) => {

@@ -98,14 +98,20 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
               </div>
             );
           })}
-          <div
-            ref={ref}
-            className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2"
-          >
-            {isToday(new Date(previousDate!))
-              ? "Today"
-              : format(new Date(previousDate!), "MMMM dd, yyyy")}
-          </div>
+          {messages.length === 0 ? (
+            <div className="text-gray-500 text-xs text-center mt-5">
+              No messages yet
+            </div>
+          ) : (
+            <div
+              ref={ref}
+              className="text-gray-500 text-xs mb-2 text-center border border-slate-200 px-2 py-1 w-fit rounded-lg mx-auto mt-2"
+            >
+              {isToday(new Date(previousDate!))
+                ? "Today"
+                : format(new Date(previousDate!), "MMMM dd, yyyy")}
+            </div>
+          )}
           {isFetchingNextPage && (
             <div className="flex items-center justify-center">
               <LoadingSpinner />
@@ -125,7 +131,7 @@ const Chat = forwardRef<HTMLDivElement, ChatProps>(
               placeholder="Type a message..."
             />
             <div className="flex items-center gap-4">
-              <FaSmile size={20} className="cursor-pointer" />
+              {/* <FaSmile size={20} className="cursor-pointer" /> */}
               <IoSend
                 size={20}
                 className="cursor-pointer"

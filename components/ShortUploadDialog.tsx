@@ -172,6 +172,7 @@ export default function ShortUploadDialog({
 
     // Upload
     await upload(formData);
+    reset()
   } catch (error) {
     console.error("Upload error:", error);
     // Optionally: show a user-friendly error message

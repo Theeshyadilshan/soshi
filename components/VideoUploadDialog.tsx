@@ -178,9 +178,8 @@ export default function VideoUploadDialog({
     // Save title (optional, depends on your UX)
     setVideoTitle(data.title);
 
-  
-      await upload(formData);
- 
+    await upload(formData);
+    reset();
   };
 
   useEffect(() => {

@@ -27,19 +27,21 @@ export default function ChatSideBar() {
             <LoadingSpinner />
           </div>
         ) : (data ?? []).length > 0 ? (
-          data?.map((user) => (
-            <UserTile
-              key={user.id}
-              chatId={user.id}
-              userName={
-                user.name ??
-                user.users.filter(
-                  (user) => user.id !== Number(session?.user.id)
-                )[0].name
-              }
-              lastMsg={user.messages[0]?.content}
-            />
-          ))
+          data
+            ?.filter((user) => user.users?.length > 1)
+            .map((user) => (
+              <UserTile
+                key={user.id}
+                chatId={user.id}
+                userName={
+                  user.name ??
+                  user.users.filter(
+                    (user) => user.id !== Number(session?.user.id)
+                  )[0]?.name
+                }
+                lastMsg={user.messages[0]?.content}
+              />
+            ))
         ) : (
           <div className="mt-5 mx-2 text-slate-500">No Conversations yet</div>
         )}

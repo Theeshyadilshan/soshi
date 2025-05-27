@@ -1,12 +1,12 @@
 import { createServer } from "node:https";
-// import { createServer } from "node:http";
 import fs from "fs";
 import next from "next";
 import { Server } from "socket.io";
 import { decode } from "next-auth/jwt";
 import dotenv from "dotenv";
 import { parse } from "url";
-import { PeerServer } from "peer";
+import express from "express";
+import { ExpressPeerServer } from "peer";
 
 dotenv.config();
 
@@ -24,13 +24,6 @@ const options = {
 };
 
 export const onlineUsers = new Map();
-
-// PeerJS Server (Use HTTPS)
-PeerServer({
-  port: 9000,
-  path: "/myapp",
-  ssl: options, // Enable HTTPS
-});
 
 const authenticateRequest = async (req) => {
   try {
@@ -54,34 +47,43 @@ const authenticateRequest = async (req) => {
 };
 
 app.prepare().then(() => {
-  const httpServer = createServer(options, async (req, res) => {
-    if (req.method === "GET" && req.url.startsWith("/api/user-status")) {
-      const { query } = parse(req.url, true);
-      const userId = query.userId;
+  const expressApp = express();
+  
+  const httpServer = createServer(options, expressApp);
 
-      const authResult = await authenticateRequest(req);
-
-      if (authResult.status !== 200) {
-        res.writeHead(authResult.status, {
-          "Content-Type": "application/json",
-        });
-        return res.end(JSON.stringify({ error: authResult.error }));
-      }
-
-      if (!userId) {
-        res.writeHead(400, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ error: "User ID is required" }));
-      }
-
-      const isOnline = onlineUsers.has(userId);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ userId, online: isOnline }));
-    }
-
-    handler(req, res);
+  // Create PeerJS server middleware
+  const peerServer = ExpressPeerServer(httpServer, {
+    debug: true,
+    path: "/myapp",
   });
 
+  // Use PeerJS middleware
+  expressApp.use("/peerjs", peerServer);
+
+  // Handle user status API
+  expressApp.get("/api/user-status", async (req, res) => {
+    const userId = req.query.userId;
+
+    const authResult = await authenticateRequest(req);
+
+    if (authResult.status !== 200) {
+      return res.status(authResult.status).json({ error: authResult.error });
+    }
+
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" });
+    }
+
+    const isOnline = onlineUsers.has(userId);
+    return res.json({ userId, online: isOnline });
+  });
+
+  // Handle all other requests with Next.js
+  expressApp.all("*", (req, res) => {
+    return handler(req, res);
+  });
+
+  // Initialize Socket.IO
   const io = new Server(httpServer, {
     cors: {
       origin: "*",
@@ -136,11 +138,12 @@ app.prepare().then(() => {
       socket.on("new-message", (data) => {
         socket.to(`channel-${data.channel}`).emit("new-message", data.data);
       });
-      socket.on("video-process", (data) => {
-        console.log(data);
 
+      socket.on("video-process", (data) => {
+        console.log(`channel-${data.channel}`, data);
         socket.to(`channel-${data.channel}`).emit("video-process", data);
       });
+
       socket.on("short-process", (data) => {
         socket.to(`channel-${data.channel}`).emit("short-process", data);
       });
@@ -165,12 +168,15 @@ app.prepare().then(() => {
     }
   });
 
+  // Start the server
   httpServer
     .once("error", (err) => {
       console.error(err);
       process.exit(1);
     })
     .listen(port, () => {
-      console.log(`> Ready on https://${hostname}:${port}`);
+      console.log(`> Next.js ready on https://${hostname}:${port}`);
+      console.log(`> Socket.IO ready on https://${hostname}:${port}`);
+      console.log(`> PeerJS server ready on https://${hostname}:${port}/peerjs/myapp`);
     });
 });

@@ -19,6 +19,7 @@ import { formatDateFromNow } from "@/lib/utils";
 import { useVideoUploadStore } from "@/store/useVideoStore";
 import ThreeDotsIcon from "@/components/ThreeDotsIcon";
 import { MdDeleteOutline } from "react-icons/md";
+import { Play } from "lucide-react";
 
 type VideoCardProps = {
   id: string;
@@ -74,14 +75,40 @@ const VideoCard = forwardRef<HTMLAnchorElement, VideoCardProps>(
 
     return (
       <div className="mx-auto w-full">
-        <Link href={`/video/${id}`} ref={ref}>
-          <Image
-            src={thumbnail}
-            width={336}
-            height={200}
-            alt="video"
-            className="rounded-sm aspect-video cursor-pointer mx-auto w-full h-[180px] object-cover"
-          />
+        <Link href={`/video/${id}`} ref={ref} className="group block">
+          <div className="relative overflow-hidden rounded-lg bg-black shadow-xl transition-all duration-300 group-hover:shadow-2xl group-hover:-translate-y-2">
+            <div className="relative aspect-video overflow-hidden">
+              <Image
+                src={thumbnail}
+                width={336}
+                height={200}
+                alt="video"
+                className="w-full h-full object-cover transition-all duration-700 group-hover:scale-125"
+              />
+
+              {/* Dark overlay on hover */}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+              {/* Play button with ripple effect */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="relative">
+                  {/* Main play button */}
+                  <div className="relative bg-primary-blue hover:bg-primary-hover-blue rounded-full p-4 transform scale-0 group-hover:scale-100 transition-all duration-300 shadow-lg">
+                    <Play className="w-6 h-6 text-white fill-white" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom gradient */}
+              <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
+
+              {/* Video info */}
+              
+            </div>
+
+            {/* Glow effect */}
+            <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-lg opacity-0 group-hover:opacity-20 blur-lg transition-opacity duration-500 -z-10" />
+          </div>
         </Link>
         <div className="flex justify-between">
           <Link href={`/video/${id}`}>
