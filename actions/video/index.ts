@@ -144,7 +144,11 @@ export async function uploadVideo(formData: FormData) {
         },
       },
     });
+    
+    console.log('started generating embeddings');
     await generateAndStoreVideoEmbedding(videoId, text);
+    console.log('finished generating embeddings');
+
     await uploadBunnyVideo(
       formData,
       libraryId,

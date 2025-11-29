@@ -80,6 +80,8 @@ export async function generateAndStoreVideoEmbedding(
   videoid: string,
   content: string
 ): Promise<number> {
+  console.log(process.env.OLLAMA_BASE_URL);
+  
   const embeddings = new OllamaEmbeddings({
     model: "nomic-embed-text",
     baseUrl: process.env.OLLAMA_BASE_URL,
