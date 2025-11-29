@@ -39,7 +39,7 @@ const getPool = (() => {
         id SERIAL PRIMARY KEY,
         videoid TEXT NOT NULL,
         content TEXT,
-        embedding VECTOR(768)
+        embedding ${process.env.USE_OPENAI === "true"?'VECTOR(1536)':'VECTOR(768)'}
       );
     `;
 
@@ -48,7 +48,7 @@ const getPool = (() => {
         id SERIAL PRIMARY KEY,
         videoid TEXT NOT NULL,
         content TEXT,
-        embedding VECTOR(768)
+        embedding ${process.env.USE_OPENAI === "true"?'VECTOR(1536)':'VECTOR(768)'}
       );
     `;
 
