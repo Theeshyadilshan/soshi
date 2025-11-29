@@ -1,4 +1,5 @@
 import { OllamaEmbeddings } from "@langchain/ollama";
+import { OpenAIEmbeddings } from "@langchain/openai";
 import { Pool, QueryResult } from "pg";
 
 interface VideoEmbedding {
@@ -7,6 +8,11 @@ interface VideoEmbedding {
   content: string | null;
   distance?: number;
 }
+
+const embeddings = process.env.USE_OPENAI === "true"
+  ? new OpenAIEmbeddings({ model: "text-embedding-3-small" })
+  : new OllamaEmbeddings({ model: "nomic-embed-text", baseUrl: process.env.OLLAMA_BASE_URL });
+
 
 const getPool = (() => {
   let instance: Pool | null = null;
@@ -82,10 +88,7 @@ export async function generateAndStoreVideoEmbedding(
 ): Promise<number> {
   console.log(process.env.OLLAMA_BASE_URL);
   
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+
 
   const embedding: number[] = await embeddings.embedQuery(content);
   const id: number = await storeVideoEmbedding(videoid, content, embedding);
@@ -99,10 +102,7 @@ export async function searchSimilarVideosForVideo(
   videoId: string
 ): Promise<VideoEmbedding[]> {
   const pool = await getPool();
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
 
@@ -153,10 +153,7 @@ export async function searchSimilarVideosHomepage(
   currentPage: number;
 }> {
   const pool = await getPool();
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
   const offset = (page - 1) * limit;
@@ -194,10 +191,7 @@ export async function updateVideoEmbedding(
 ): Promise<boolean> {
   const pool = await getPool();
 
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+
 
   try {
     const newEmbedding: number[] = await embeddings.embedQuery(newContent);
@@ -241,10 +235,7 @@ export async function generateAndStoreShortEmbedding(
   videoid: string,
   content: string
 ): Promise<number> {
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+
 
   const embedding: number[] = await embeddings.embedQuery(content);
   const id: number = await storeShortEmbedding(videoid, content, embedding);
@@ -262,10 +253,6 @@ export async function searchSimilarShortsHomepage(
   currentPage: number;
 }> {
   const pool = await getPool();
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
   const offset = (page - 1) * limit;
@@ -305,10 +292,7 @@ export async function updateShortEmbedding(
 ): Promise<boolean> {
   const pool = await getPool();
 
-  const embeddings = new OllamaEmbeddings({
-    model: "nomic-embed-text",
-    baseUrl: process.env.OLLAMA_BASE_URL,
-  });
+  
 
   try {
     const newEmbedding: number[] = await embeddings.embedQuery(newContent);
