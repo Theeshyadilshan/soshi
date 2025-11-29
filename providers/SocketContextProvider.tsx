@@ -83,9 +83,9 @@ export const SocketIOProvider = ({
       peer ??
       new Peer(session.user.id, {
         host: window.location.hostname,
-        port: process.env.DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
+        port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
         path: "/peerjs/myapp",
-        secure: process.env.DEPLOYED === "true", // true for prod (wss), false for local dev
+        secure: process.env.NEXT_PUBLIC_DEPLOYED === "true", // true for prod (wss), false for local dev
       });
 
     peerInstance?.on("open", (id: string) => {
