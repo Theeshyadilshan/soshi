@@ -69,7 +69,7 @@ export const usePostStore = create<PostStore>((set, get) => ({
       }
     } catch (error) {
       const unexpectedError =
-        "An unexpected error occurred while creating the post";
+        "An unexpected error occurred while creating the post" + error;
       set({ createError: unexpectedError, loading: false });
       return false;
     }

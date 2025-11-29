@@ -23,8 +23,9 @@ export const createPostAction = async (data: CreatePostFormData) => {
     let imageUrl: string | null = null;
     let imageKey: string | null = null;
     if (validatedData.image) {
-      imageUrl = (await uploadFile(validatedData.image)).url || null;
-      imageKey = (await uploadFile(validatedData.image)).key || null;
+      const uploadResult = await uploadFile(validatedData.image);
+      imageUrl = uploadResult.url || null;
+      imageKey = uploadResult.key || null;
     }
 
     const post = await prisma.post.create({
