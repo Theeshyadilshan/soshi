@@ -31,7 +31,7 @@ export const SocketIOProvider = ({
     setUser,
     setIsAnswered,
     setIAmCalling,
-    stopAllStreams
+    stopAllStreams,
   } = useCallStore();
   const [peer, setPeer] = useState<Peer | null>(null);
 
@@ -83,8 +83,9 @@ export const SocketIOProvider = ({
       peer ??
       new Peer(session.user.id, {
         host: window.location.hostname,
-        port: 3000,
+        port: process.env.DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
         path: "/peerjs/myapp",
+        secure: process.env.DEPLOYED === "true", // true for prod (wss), false for local dev
       });
 
     peerInstance?.on("open", (id: string) => {
