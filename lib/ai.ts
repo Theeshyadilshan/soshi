@@ -1,5 +1,5 @@
 import { OllamaEmbeddings } from "@langchain/ollama";
-import { OpenAIEmbeddings } from "@langchain/openai";
+import { AzureOpenAIEmbeddings } from "@langchain/openai";
 import { Pool, QueryResult } from "pg";
 
 interface VideoEmbedding {
@@ -9,10 +9,21 @@ interface VideoEmbedding {
   distance?: number;
 }
 
-const embeddings = process.env.USE_OPENAI === "true"
-  ? new OpenAIEmbeddings({ model: "text-embedding-3-small" })
-  : new OllamaEmbeddings({ model: "nomic-embed-text", baseUrl: process.env.OLLAMA_BASE_URL });
-
+const embeddings =
+  process.env.USE_OPENAI === "true"
+    ? new AzureOpenAIEmbeddings({
+        model: "text-embedding-3-small",
+        azureOpenAIApiKey: process.env.AZURE_OPENAI_API_KEY,
+        azureOpenAIApiInstanceName: "kelsen-openai-test4",
+        azureOpenAIApiDeploymentName: "embedding-test",
+        azureOpenAIApiVersion: "2023-05-15",
+        maxConcurrency: 10,
+        maxRetries: 3,
+      })
+    : new OllamaEmbeddings({
+        model: "nomic-embed-text",
+        baseUrl: process.env.OLLAMA_BASE_URL,
+      });
 
 const getPool = (() => {
   let instance: Pool | null = null;
@@ -87,8 +98,6 @@ export async function generateAndStoreVideoEmbedding(
   content: string
 ): Promise<number> {
   console.log(process.env.OLLAMA_BASE_URL);
-  
-
 
   const embedding: number[] = await embeddings.embedQuery(content);
   const id: number = await storeVideoEmbedding(videoid, content, embedding);
@@ -102,7 +111,6 @@ export async function searchSimilarVideosForVideo(
   videoId: string
 ): Promise<VideoEmbedding[]> {
   const pool = await getPool();
-
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
 
@@ -154,7 +162,6 @@ export async function searchSimilarVideosHomepage(
 }> {
   const pool = await getPool();
 
-
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
   const offset = (page - 1) * limit;
 
@@ -190,8 +197,6 @@ export async function updateVideoEmbedding(
   newContent: string
 ): Promise<boolean> {
   const pool = await getPool();
-
-
 
   try {
     const newEmbedding: number[] = await embeddings.embedQuery(newContent);
@@ -235,8 +240,6 @@ export async function generateAndStoreShortEmbedding(
   videoid: string,
   content: string
 ): Promise<number> {
-
-
   const embedding: number[] = await embeddings.embedQuery(content);
   const id: number = await storeShortEmbedding(videoid, content, embedding);
   console.log(`Stored short embedding with ID: ${id} for short: ${videoid}`);
@@ -270,8 +273,8 @@ export async function searchSimilarShortsHomepage(
   `;
   const values = [`[${queryEmbedding.join(",")}]`, limit, offset];
   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
-  console.log('gg');
-  
+  console.log("gg");
+
   console.log({ totalItems, totalPages, page });
 
   return {
@@ -291,8 +294,6 @@ export async function updateShortEmbedding(
   newContent: string
 ): Promise<boolean> {
   const pool = await getPool();
-
-  
 
   try {
     const newEmbedding: number[] = await embeddings.embedQuery(newContent);
