@@ -86,6 +86,13 @@ export const SocketIOProvider = ({
         port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
         path: "/peerjs/myapp",
         secure: process.env.NEXT_PUBLIC_DEPLOYED === "true", // true for prod (wss), false for local dev
+        config: {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            // Add your TURN server details here if needed
+            // { urls: 'turn:yourTURN.com:port', username: 'user', credential: 'password' } 
+        ]
+    }
       });
 
     peerInstance?.on("open", (id: string) => {
