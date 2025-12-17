@@ -88,7 +88,7 @@ export const SocketIOProvider = ({
       ];
 
       const peerInstance =
-        peer ??
+        // peer ??
         new Peer(session.user.id, {
           host: window.location.hostname,
           port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
@@ -113,6 +113,7 @@ export const SocketIOProvider = ({
     initializePeer()
     return () => {
       socketInstance.disconnect();
+      peer?.destroy();
     };
   }, [session]);
 
