@@ -96,6 +96,7 @@ export const SocketIOProvider = ({
           secure: process.env.NEXT_PUBLIC_DEPLOYED === "true", // true for prod (wss), false for local dev
           config: {
             iceServers,
+            iceTransportPolicy: "relay"
           },
         });
 
