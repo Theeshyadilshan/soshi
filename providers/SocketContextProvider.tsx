@@ -4,7 +4,7 @@ import { io, Socket } from "socket.io-client";
 import { useSession } from "next-auth/react";
 import { useCheckOnlineStore } from "@/store/useCheckOnlineStore";
 import { useCallStore } from "@/store/useCallStore";
-import Peer from "peerjs";
+import Peer, { PeerJSOption } from "peerjs";
 import { getTurnServersSecure } from "@/actions/call";
 
 interface SocketIOContextType {
@@ -23,9 +23,10 @@ export const SocketIOProvider = ({
 }) => {
   const { data: session } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
-  const { updateUserStatus } = useCheckOnlineStore();
+  const { updateUserStatus, userIds } = useCheckOnlineStore();
   const {
     setIsIncomingCall,
+    setIsIncomingVideoCall,
     setCall,
     incomingCall,
     setUser,
@@ -38,54 +39,51 @@ export const SocketIOProvider = ({
   useEffect(() => {
     if (!session?.user) return;
 
-    const initializeSocketAndPeer = async () => {
-      const socketInstance = io({
-        withCredentials: true,
-        extraHeaders: {
-          "Content-Type": "application/json",
-        },
-      });
+    const socketInstance = io({
+      withCredentials: true,
+      extraHeaders: {
+        "Content-Type": "application/json",
+      },
+    });
 
-      socketInstance.on("connect", () => {
-        const userId = session.user.id;
-        socketInstance.emit("joinChannel", { channel: userId });
-        console.log(`Joined private channel: ${userId}`);
-      });
+    socketInstance.on("connect", () => {
+      const userId = session.user.id;
+      socketInstance.emit("joinChannel", { channel: userId });
+      console.log(`Joined private channel: ${userId}`);
+    });
 
-      socketInstance.on("disconnect", () => {
-        console.log("Socket disconnected");
-      });
+    socketInstance.on("disconnect", () => {
+      console.log("Socket disconnected");
+    });
+    socketInstance.on("disconnect", () => {
+      console.log("Socket disconnected");
+    });
+    socketInstance.on("user-online", (data) => {
+      updateUserStatus(data.userId, true);
+    });
+    socketInstance.on("user-offline", (data) => {
+      updateUserStatus(data.userId, false);
+    });
+    socketInstance.on("end-call", () => {
+      stopAllStreams();
+      setCall(null, null);
+      setIAmCalling(false);
+      setUser(undefined);
+      setIsIncomingCall(null);
+      setIsAnswered(false);
+      incomingCall?.close();
+    });
+    socketInstance.on("answer-call", () => {
+      setIsAnswered(true);
+    });
 
-      socketInstance.on("user-online", (data) => {
-        updateUserStatus(data.userId, true);
-      });
+    setSocket(socketInstance);
 
-      socketInstance.on("user-offline", (data) => {
-        updateUserStatus(data.userId, false);
-      });
-
-      socketInstance.on("end-call", () => {
-        stopAllStreams();
-        setCall(null, null);
-        setIAmCalling(false);
-        setUser(undefined);
-        setIsIncomingCall(null);
-        setIsAnswered(false);
-        incomingCall?.close();
-      });
-
-      socketInstance.on("answer-call", () => {
-        setIsAnswered(true);
-      });
-
-      setSocket(socketInstance);
-
-      // Initialize PeerJS with TURN servers
-
+    // peer
+    const initializePeer = async () => {
       const { data, success } = await getTurnServersSecure();
 
       const iceServers = [
-        { urls: "stun:stun.l.google.com:19302" },
         ...(success ? data : []),
       ];
 
@@ -93,32 +91,27 @@ export const SocketIOProvider = ({
         peer ??
         new Peer(session.user.id, {
           host: window.location.hostname,
-          port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000,
+          port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
           path: "/peerjs/myapp",
-          secure: process.env.NEXT_PUBLIC_DEPLOYED === "true",
+          secure: process.env.NEXT_PUBLIC_DEPLOYED === "true", // true for prod (wss), false for local dev
           config: {
             iceServers,
           },
         });
 
-      peerInstance.on("open", (id: string) => {
+      peerInstance?.on("open", (id: string) => {
         console.log("My Peer ID:", id);
       });
-
-      peerInstance.on("call", (call) => {
+      peerInstance?.on("call", (call) => {
         console.log("Incoming call from:", call.peer);
         setIsIncomingCall(call);
         setUser(call.metadata.user);
       });
-
       setPeer(peerInstance);
     };
-
-    initializeSocketAndPeer();
-
+    initializePeer()
     return () => {
-      socket?.disconnect();
-      // peer?.destroy();
+      socketInstance.disconnect();
     };
   }, [session]);
 
