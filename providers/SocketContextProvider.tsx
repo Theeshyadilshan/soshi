@@ -88,7 +88,7 @@ export const SocketIOProvider = ({
       ];
 
       const peerInstance =
-        // peer ??
+        peer ??
         new Peer(session.user.id, {
           host: window.location.hostname,
           port: process.env.NEXT_PUBLIC_DEPLOYED === "true" ? 443 : 3000, // use 3000 for local dev, 443 for prod
@@ -113,9 +113,41 @@ export const SocketIOProvider = ({
     initializePeer()
     return () => {
       socketInstance.disconnect();
-      peer?.destroy();
+      // peer?.destroy();
     };
   }, [session]);
+
+useEffect(() => {
+  if (!peer) return;
+
+  const setupIceRestart = (connection: any) => {
+    // Get the underlying RTCPeerConnection
+    const pc: RTCPeerConnection = connection.peerConnection;
+
+    const onIceChange = () => {
+      if (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected") {
+        console.log("ICE Connection failed, attempting restart...");
+        try {
+          // Restart ICE only works if the signaling state allows it
+          pc.restartIce();
+        } catch (e) {
+          console.error("ICE Restart failed", e);
+        }
+      }
+    };
+
+    pc.addEventListener("iceconnectionstatechange", onIceChange);
+  };
+
+  // Listen for both data and media connections
+  peer.on("connection", setupIceRestart);
+  peer.on("call", setupIceRestart);
+
+  return () => {
+    peer.removeListener("connection", setupIceRestart);
+    peer.removeListener("call", setupIceRestart);
+  };
+}, [peer]);
 
   return (
     <SocketIOContext.Provider
