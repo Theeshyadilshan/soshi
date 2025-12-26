@@ -223,6 +223,7 @@ model VideoHistory {
   videoId String
   video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
 }
+
 model Short {
   id           Int     @id @default(autoincrement())
   videoId      String  @unique
@@ -297,4 +298,14 @@ model ShortHistory {
   user    User   @relation(fields: [userId], references: [id])
   videoId String
   short   Short  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+}
+
+model HealthData {
+  id     Int      @id @default(autoincrement())
+  userId Int
+  type   String
+  name   String
+  value  Float
+  unit   String
+  date   DateTime
 }
