@@ -309,3 +309,14 @@ model HealthData {
   unit   String
   date   DateTime
 }
+
+model Workout {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  type      String
+  name      String
+  date      DateTime
+  duration  Int
+  calories  Int
+  createdAt DateTime
+}
