@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserIdFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-
 export async function GET(request: NextRequest) {
   try {
     const userId = getUserIdFromToken(request);
@@ -30,6 +29,21 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    // Fetch calorie health data for the current week
+    const calorieHealthData = await prisma.healthData.findMany({
+      where: {
+        userId,
+        unit: "CALORIES",
+        date: {
+          gte: startOfWeek,
+        },
+      },
+      select: {
+        date: true,
+        value: true,
+      },
+    });
+
     // Initialize chart data for all 7 days
     const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const chartData = daysOfWeek.map((day, index) => {
@@ -44,7 +58,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    // Aggregate data by day
+    // Aggregate workout data by day
     workouts.forEach((workout) => {
       const workoutDate = new Date(workout.date);
       const dayIndex = workoutDate.getDay();
@@ -54,6 +68,18 @@ export async function GET(request: NextRequest) {
       if (adjustedIndex >= 0 && adjustedIndex < 7) {
         chartData[adjustedIndex].calories += workout.calories;
         chartData[adjustedIndex].workouts += 1;
+      }
+    });
+
+    // Aggregate health calorie data by day
+    calorieHealthData.forEach((healthData) => {
+      const healthDate = new Date(healthData.date);
+      const dayIndex = healthDate.getDay();
+      // Adjust for Monday start (0 = Sunday, 1 = Monday, etc.)
+      const adjustedIndex = dayIndex === 0 ? 6 : dayIndex - 1;
+
+      if (adjustedIndex >= 0 && adjustedIndex < 7) {
+        chartData[adjustedIndex].calories += Math.round(healthData.value);
       }
     });
 
