@@ -9,7 +9,7 @@ interface VideoEmbedding {
   distance?: number;
 }
 
-const embeddings =
+export const embeddings =
   process.env.USE_OPENAI === "true"
     ? new AzureOpenAIEmbeddings({
         model: "text-embedding-3-small",

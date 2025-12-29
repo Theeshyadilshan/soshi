@@ -320,3 +320,18 @@ model Workout {
   calories  Int
   createdAt DateTime
 }
+enum EmbeddingType {
+  LAST_HOUR_ACTIVITY
+  WEEKLY_ROUTINE
+}
+
+model UserEmbeddings {
+  id         Int           @id @default(autoincrement())
+  userId     Int
+  type       EmbeddingType
+  embedding  Float[]       
+  createdAt  DateTime      @default(now())
+
+  @@index([userId, type])
+}
+
