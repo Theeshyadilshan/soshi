@@ -1,6 +1,8 @@
 import { OllamaEmbeddings } from "@langchain/ollama";
 import { AzureOpenAIEmbeddings } from "@langchain/openai";
 import { Pool, QueryResult } from "pg";
+import { add, multiply } from "mathjs";
+import prisma from "./prisma";
 
 interface VideoEmbedding {
   id: number;
@@ -39,7 +41,9 @@ const getPool = (() => {
         id SERIAL PRIMARY KEY,
         videoid TEXT NOT NULL,
         content TEXT,
-        embedding ${process.env.USE_OPENAI === "true"?'VECTOR(1536)':'VECTOR(768)'}
+        embedding ${
+          process.env.USE_OPENAI === "true" ? "VECTOR(1536)" : "VECTOR(768)"
+        }
       );
     `;
 
@@ -48,7 +52,9 @@ const getPool = (() => {
         id SERIAL PRIMARY KEY,
         videoid TEXT NOT NULL,
         content TEXT,
-        embedding ${process.env.USE_OPENAI === "true"?'VECTOR(1536)':'VECTOR(768)'}
+        embedding ${
+          process.env.USE_OPENAI === "true" ? "VECTOR(1536)" : "VECTOR(768)"
+        }
       );
     `;
 
@@ -150,8 +156,39 @@ export async function searchSimilarVideosForVideo(
 //     const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
 //     return res.rows;
 //   }
+
+export async function getLatestUserEmbeddings(userId: number) {
+  // Fetch latest LAST_HOUR_ACTIVITY
+  const lastHourEmbedding = await prisma.userEmbeddings.findFirst({
+    where: {
+      userId,
+      type: "LAST_HOUR_ACTIVITY",
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  // Fetch latest WEEKLY_ROUTINE
+  const weeklyRoutineEmbedding = await prisma.userEmbeddings.findFirst({
+    where: {
+      userId,
+      type: "WEEKLY_ROUTINE",
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return {
+    lastHourEmbedding, // null if not found
+    weeklyRoutineEmbedding, // null if not found
+  };
+}
+
 export async function searchSimilarVideosHomepage(
   queryText: string,
+  userId:number,
   limit: number = 2,
   page: number = 1
 ): Promise<{
@@ -163,6 +200,15 @@ export async function searchSimilarVideosHomepage(
   const pool = await getPool();
 
   const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
+  const { lastHourEmbedding, weeklyRoutineEmbedding } =
+    await getLatestUserEmbeddings(userId);
+
+  const userEmbeddings = add(
+    multiply(lastHourEmbedding?.embedding || [], 0.5),
+    multiply(weeklyRoutineEmbedding?.embedding || [], 0.3), 
+    multiply(queryEmbedding, 0.2) 
+  );
+
   const offset = (page - 1) * limit;
 
   const countQuery = `SELECT COUNT(*) AS total FROM videoembeddings`;
@@ -176,7 +222,12 @@ export async function searchSimilarVideosHomepage(
     ORDER BY embedding <-> $1::vector
     LIMIT $2 OFFSET $3;
   `;
-  const values = [`[${queryEmbedding.join(",")}]`, limit, offset];
+
+  const embeddingArray = Array.isArray(userEmbeddings)
+    ? (userEmbeddings as number[])
+    : (userEmbeddings as any).toArray?.() || [userEmbeddings as number];
+
+  const values = [`[${embeddingArray.join(",")}]`, limit, offset];
   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
 
   return {

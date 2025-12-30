@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { getLLM } from "@/lib/llm";
 import { embeddings } from "@/lib/ai";
+import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 type DayRange = { start: Date; end: Date };
 
@@ -106,9 +107,18 @@ export async function getWeeklyRoutineWithContext(userId: number) {
           .join("\n")
       : "No workouts.";
 
-  const prompt = `
-You are a health & fitness assistant.
+  const systemMessage = new SystemMessage(`
+You are an AI that converts user activity and health metrics into a concise text description.
+The output will be used to recommend relevant content or videos on a social media platform.
+Focus on:
+- Activity patterns across weeks
+- Changes in intensity or behavior
+- Mood/energy inferred from metrics
+- Interests or habits suggested by workouts or health data
+Keep the text short, clear, and suitable for generating embeddings for recommendations.
+`);
 
+  const humanMessage = new HumanMessage(`
 Today is ${todayName}.
 
 Compare the user's activity on the same weekday across weeks.
@@ -127,16 +137,12 @@ ${buildHealthText(twoWeeksAgoHealth)}
 Workouts:
 ${buildWorkoutText(twoWeeksAgoWorkout)}
 
-Provide:
-1. A short comparison summary
-2. Improvements or declines
-3. Health warnings if any
-4. A simple recommendation for today
-`;
+Generate a short descriptive text summarizing activity and behavior.
+Do not give advice or warnings, just summarize the patterns naturally.
+`);
 
-  // ---- LLM Call ----
   const llm = getLLM();
-  const aiResponse = await llm.invoke(prompt);
+  const aiResponse = await llm.invoke([systemMessage, humanMessage]);
   const embeddedContent = await embeddings.embedQuery(
     JSON.stringify(aiResponse.content)
   );

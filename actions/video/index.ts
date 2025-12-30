@@ -280,6 +280,7 @@ export async function getVideos(page: number = 1, limit: number = 20) {
 
     const similarVideos = await searchSimilarVideosHomepage(
       fullText,
+      Number(session.user.id),
       limit,
       page
     );

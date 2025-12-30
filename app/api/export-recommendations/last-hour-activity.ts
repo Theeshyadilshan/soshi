@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { getLLM } from "@/lib/llm";
 import { embeddings } from "@/lib/ai";
+import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 /**
  * Get last hour activity and generate LLM context
@@ -53,7 +54,9 @@ export async function getLastHourActivityWithContext(userId: number) {
       ? healthData
           .map(
             (h) =>
-              `• ${h.name}: ${h.value}${h.unit} (${h.type}) at ${h.date.toISOString()}`
+              `• ${h.name}: ${h.value}${h.unit} (${
+                h.type
+              }) at ${h.date.toISOString()}`
           )
           .join("\n")
       : "No health data recorded.";
@@ -63,31 +66,39 @@ export async function getLastHourActivityWithContext(userId: number) {
       ? workouts
           .map(
             (w) =>
-              `• ${w.name} (${w.type}) for ${w.duration} min, burned ${w.calories} kcal at ${w.date.toISOString()}`
+              `• ${w.name} (${w.type}) for ${w.duration} min, burned ${
+                w.calories
+              } kcal at ${w.date.toISOString()}`
           )
           .join("\n")
       : "No workouts recorded.";
 
-  const prompt = `
-You are a health and fitness assistant.
+  const systemMessage = new SystemMessage(`
+        You are an AI that converts user activity and health metrics into a concise text description.
+        The output will be used to recommend relevant videos on a social media platform.
+        Focus on:
+        - Activity intensity
+        - Mood/energy inferred from metrics
+        - Interests hinted by behavior (e.g., cardio, yoga, gaming)
+        Make the text clear, and suitable for generating embeddings for video recommendation.
+        `);
 
-Analyze the user's last 1 hour activity and give a short summary and recommendation.
+  const humanMessage = new HumanMessage(`
+        Here are the user's wearable metrics from the last hour:
 
-Health Data:
-${healthContext}
+        Health Data:
+        ${healthContext}
 
-Workout Data:
-${workoutContext}
+        Workout Data:
+        ${workoutContext}
 
-Give:
-1. A short summary
-2. Any warning if values are unusual
-3. A simple recommendation
-`;
+        Generate a descriptive text for video recommendation.
+        Do not give advice or warnings, just summarize activity/behavior in natural language.
+        `);
 
   // ---- LLM Call ----
   const llm = getLLM();
-  const aiResponse = await llm.invoke(prompt);
+  const aiResponse = await llm.invoke([systemMessage, humanMessage]);
   const embeddedContent = await embeddings.embedQuery(
     JSON.stringify(aiResponse.content)
   );
