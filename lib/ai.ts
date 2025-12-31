@@ -188,7 +188,7 @@ export async function getLatestUserEmbeddings(userId: number) {
 
 export async function searchSimilarVideosHomepage(
   queryText: string,
-  userId:number,
+  userId: number,
   limit: number = 2,
   page: number = 1
 ): Promise<{
@@ -203,10 +203,16 @@ export async function searchSimilarVideosHomepage(
   const { lastHourEmbedding, weeklyRoutineEmbedding } =
     await getLatestUserEmbeddings(userId);
 
+  const DIM = queryEmbedding.length;
+  const lastHourEmbeddingNew =
+    lastHourEmbedding?.embedding || new Array(DIM).fill(0);
+  const weeklyRoutineEmbeddingNew =
+    weeklyRoutineEmbedding?.embedding || new Array(DIM).fill(0);
+
   const userEmbeddings = add(
-    multiply(lastHourEmbedding?.embedding || [], 0.5),
-    multiply(weeklyRoutineEmbedding?.embedding || [], 0.3), 
-    multiply(queryEmbedding, 0.2) 
+    multiply(lastHourEmbeddingNew, 0.5),
+    multiply(weeklyRoutineEmbeddingNew, 0.3),
+    multiply(queryEmbedding, 0.2)
   );
 
   const offset = (page - 1) * limit;
