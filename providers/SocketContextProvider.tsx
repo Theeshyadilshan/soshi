@@ -61,6 +61,10 @@ export const SocketIOProvider = ({
     socketInstance.on("user-online", (data) => {
       updateUserStatus(data.userId, true);
     });
+    socketInstance.on("stress-alert", (data) => {
+      console.log('stressed');
+      
+    });
     socketInstance.on("user-offline", (data) => {
       updateUserStatus(data.userId, false);
     });

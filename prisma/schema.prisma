@@ -49,7 +49,7 @@ model User {
 
   ShortComment ShortComment[]
 
-  Short Short[]
+  Short                Short[]
 }
 
 model Post {
@@ -320,18 +320,31 @@ model Workout {
   calories  Int
   createdAt DateTime
 }
+
 enum EmbeddingType {
   LAST_HOUR_ACTIVITY
   WEEKLY_ROUTINE
 }
 
 model UserEmbeddings {
-  id         Int           @id @default(autoincrement())
-  userId     Int
-  type       EmbeddingType
-  embedding  Float[]       
-  createdAt  DateTime      @default(now())
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  type      EmbeddingType
+  embedding Float[]
+  createdAt DateTime      @default(now())
 
   @@index([userId, type])
 }
 
+model PhysiologicalSignal {
+  id     String @id @default(uuid())
+  userId Int
+  bvp    Float // Blood Volume Pulse
+  eda    Float // Electrodermal Activity
+  hr     Float // Heart Rate (BPM)
+  temp   Float // Skin Temperature (°C)
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
