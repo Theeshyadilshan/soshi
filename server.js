@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer } from "node:https";
 import fs from "fs";
 import next from "next";
 import { Server } from "socket.io";
@@ -18,10 +18,10 @@ const handler = app.getRequestHandler();
 const secret = process.env.NEXTAUTH_SECRET || "";
 
 // Load SSL certificate
-// const options = {
-//   key: fs.readFileSync("key.pem"),
-//   cert: fs.readFileSync("cert.pem"),
-// };
+const options = {
+  key: fs.readFileSync("key.pem"),
+  cert: fs.readFileSync("cert.pem"),
+};
 
 export const onlineUsers = new Map();
 
@@ -49,8 +49,8 @@ const authenticateRequest = async (req) => {
 app.prepare().then(() => {
   const expressApp = express();
   
-  // const httpServer = createServer(options, expressApp);
-  const httpServer = createServer(expressApp);
+  const httpServer = createServer(options, expressApp);
+  // const httpServer = createServer(expressApp);
 
   // Create PeerJS server middleware
   const peerServer = ExpressPeerServer(httpServer, {

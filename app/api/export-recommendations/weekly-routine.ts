@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { getLLM } from "@/lib/llm";
 import { embeddings } from "@/lib/ai";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
+import { getEmbeddings } from "../../../lib/ai";
 
 type DayRange = { start: Date; end: Date };
 
@@ -143,9 +144,10 @@ Do not give advice or warnings, just summarize the patterns naturally.
 
   const llm = getLLM();
   const aiResponse = await llm.invoke([systemMessage, humanMessage]);
-  const embeddedContent = await embeddings.embedQuery(
-    JSON.stringify(aiResponse.content)
-  );
+  // const embeddedContent = await embeddings.embedQuery(
+  //   JSON.stringify(aiResponse.content)
+  // );
+  const embeddedContent = await getEmbeddings(JSON.stringify(aiResponse.content))
 
   return {
     today: todayName,

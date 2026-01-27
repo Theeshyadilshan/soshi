@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 import { getLLM } from "@/lib/llm";
-import { embeddings } from "@/lib/ai";
+import { embeddings, getEmbeddings } from "@/lib/ai";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 /**
@@ -56,7 +56,7 @@ export async function getLastHourActivityWithContext(userId: number) {
             (h) =>
               `• ${h.name}: ${h.value}${h.unit} (${
                 h.type
-              }) at ${h.date.toISOString()}`
+              }) at ${h.date.toISOString()}`,
           )
           .join("\n")
       : "No health data recorded.";
@@ -68,13 +68,13 @@ export async function getLastHourActivityWithContext(userId: number) {
             (w) =>
               `• ${w.name} (${w.type}) for ${w.duration} min, burned ${
                 w.calories
-              } kcal at ${w.date.toISOString()}`
+              } kcal at ${w.date.toISOString()}`,
           )
           .join("\n")
       : "No workouts recorded.";
 
   const systemMessage = new SystemMessage(`
-        You are an AI that converts user activity and health metrics into a concise text description.
+        You are an AI that converts user activity and health metrics into a concise text video description.
         The output will be used to recommend relevant videos on a social media platform.
         Focus on:
         - Activity intensity
@@ -99,8 +99,12 @@ export async function getLastHourActivityWithContext(userId: number) {
   // ---- LLM Call ----
   const llm = getLLM();
   const aiResponse = await llm.invoke([systemMessage, humanMessage]);
-  const embeddedContent = await embeddings.embedQuery(
-    JSON.stringify(aiResponse.content)
+  // const embeddedContent = await embeddings.embedQuery(
+  //   JSON.stringify(aiResponse.content)
+  // );
+
+  const embeddedContent = await getEmbeddings(
+    JSON.stringify(aiResponse.content),
   );
 
   return {
