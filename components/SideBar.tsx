@@ -9,6 +9,7 @@ import {
   ArchiveIcon,
   PersonIcon,
   GearIcon,
+  BarChartIcon,
 } from "@radix-ui/react-icons";
 import SideBarContent from "./SideBarContent";
 import { useSession } from "next-auth/react";
@@ -50,12 +51,31 @@ export default function SideBar() {
           className="py-5 overflow-y-auto px-3  h-[88svh] fixed w-[302px]"
         >
           <SideBarNavSmallItem href="/" Icon={PersonIcon} text="Profile" />
-          <SideBarNavSmallItem href="/shorts" Icon={ArchiveIcon} text="Shorts" />
+          <SideBarNavSmallItem
+            href="/shorts"
+            Icon={ArchiveIcon}
+            text="Shorts"
+          />
           <SideBarNavSmallItem href="/posts" Icon={ReaderIcon} text="Post" />
+          {data?.user?.isAdmin && (
+            <SideBarNavSmallItem
+              href="/analytics/recommendations"
+              Icon={BarChartIcon}
+              text="Analytics"
+            />
+          )}
           {data?.user && (
             <div>
-              <SideBarNavSmallItem href="/chat" Icon={ChatBubbleIcon} text="Chat" />
-              <SideBarNavSmallItem href={`/user/${data.user.id}`} Icon={PersonIcon} text="Profile" />
+              <SideBarNavSmallItem
+                href="/chat"
+                Icon={ChatBubbleIcon}
+                text="Chat"
+              />
+              <SideBarNavSmallItem
+                href={`/user/${data.user.id}`}
+                Icon={PersonIcon}
+                text="Profile"
+              />
               <SideBarNavSmallItem href="/" Icon={GearIcon} text="Settings" />
             </div>
           )}

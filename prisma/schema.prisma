@@ -49,7 +49,7 @@ model User {
 
   ShortComment ShortComment[]
 
-  Short                Short[]
+  Short Short[]
 }
 
 model Post {
@@ -217,11 +217,12 @@ model VideoCommentReply {
 }
 
 model VideoHistory {
-  id      Int    @id @default(autoincrement())
-  userId  Int
-  user    User   @relation(fields: [userId], references: [id])
-  videoId String
-  video   Video  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }
 
 model Short {
@@ -293,11 +294,12 @@ model ShortCommentReply {
 }
 
 model ShortHistory {
-  id      Int    @id @default(autoincrement())
-  userId  Int
-  user    User   @relation(fields: [userId], references: [id])
-  videoId String
-  short   Short  @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  videoId   String
+  short     Short    @relation(fields: [videoId], references: [videoId], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }
 
 model HealthData {
@@ -347,4 +349,27 @@ model PhysiologicalSignal {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model RecommendationLog {
+  id                Int      @id @default(autoincrement())
+  userId            Int
+  videoId           String
+  type              String // "IMPRESSION" or "CLICK"
+  combinedEmbedding Float[]
+  queryEmbedding    Float[]
+  lastHourEmbedding Float[]
+  weeklyEmbedding   Float[]
+  createdAt         DateTime @default(now())
+
+  @@index([userId, videoId])
+  @@index([createdAt])
+}
+
+model RecommendationWeights {
+  id        Int      @id @default(1)
+  lastHour  Float    @default(0.5)
+  weekly    Float    @default(0.3)
+  query     Float    @default(0.2)
+  updatedAt DateTime @updatedAt
 }

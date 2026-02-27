@@ -9,6 +9,7 @@ import {
   PersonIcon,
   ReaderIcon,
 } from "@radix-ui/react-icons";
+import { BarChart3Icon } from "lucide-react";
 import SideBarFollowingItem from "./SideBarFollowingItem";
 import { useSession } from "next-auth/react";
 import { useSidebarStore } from "@/store/useSideBarStore";
@@ -31,6 +32,13 @@ export default function SideBarContent() {
         <SideBarNavItem href="/" Icon={HomeIcon} text="Home" />
         <SideBarNavItem href="/shorts" Icon={ArchiveIcon} text="Shorts" />
         <SideBarNavItem href="/posts" Icon={ReaderIcon} text="Post" />
+        {data?.user?.isAdmin && (
+          <SideBarNavItem
+            href="/analytics/recommendations"
+            Icon={BarChart3Icon}
+            text="Analytics"
+          />
+        )}
         {data?.user && (
           <SideBarNavItem href="/chat" Icon={ChatBubbleIcon} text="Chat" />
         )}

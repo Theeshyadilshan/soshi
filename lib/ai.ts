@@ -32,7 +32,7 @@ export async function getEmbeddings(text: string) {
   try {
     const aiResponse = await axios.post(
       `${process.env.AI_URL}/get-embeddings`,
-      { text }
+      { text },
     );
 
     return aiResponse.data.embeddings;
@@ -42,7 +42,7 @@ export async function getEmbeddings(text: string) {
   }
 }
 
-const getPool = (() => {
+export const getPool = (() => {
   let instance: Pool | null = null;
   let initialized = false;
 
@@ -101,7 +101,7 @@ const getPool = (() => {
 export async function storeVideoEmbedding(
   videoid: string,
   content: string,
-  embedding: number[]
+  embedding: number[],
 ): Promise<number> {
   const pool = await getPool();
   const query = `
@@ -116,12 +116,12 @@ export async function storeVideoEmbedding(
 
 export async function generateAndStoreVideoEmbedding(
   videoid: string,
-  content: string
+  content: string,
 ): Promise<number> {
   console.log(process.env.OLLAMA_BASE_URL);
 
   // const embedding: number[] = await embeddings.embedQuery(content);
-  const embedding: number[]=await getEmbeddings(content)
+  const embedding: number[] = await getEmbeddings(content);
   const id: number = await storeVideoEmbedding(videoid, content, embedding);
   console.log(`Stored video embedding with ID: ${id} for video: ${videoid}`);
   return id;
@@ -130,12 +130,12 @@ export async function generateAndStoreVideoEmbedding(
 export async function searchSimilarVideosForVideo(
   queryText: string,
   limit: number = 2,
-  videoId: string
+  videoId: string,
 ): Promise<VideoEmbedding[]> {
   const pool = await getPool();
 
   // const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
-  const queryEmbedding: number[]=await getEmbeddings(queryText)
+  const queryEmbedding: number[] = await getEmbeddings(queryText);
 
   const query = `
     SELECT id, videoid, content, embedding <-> $1::vector AS distance
@@ -174,6 +174,18 @@ export async function searchSimilarVideosForVideo(
 //     return res.rows;
 //   }
 
+export async function getRecommendationWeights() {
+  const weights = await prisma.recommendationWeights.findFirst({
+    where: { id: 1 },
+  });
+
+  return {
+    lastHour: weights?.lastHour ?? 0.5,
+    weekly: weights?.weekly ?? 0.3,
+    query: weights?.query ?? 0.2,
+  };
+}
+
 export async function getLatestUserEmbeddings(userId: number) {
   // Fetch latest LAST_HOUR_ACTIVITY
   const lastHourEmbedding = await prisma.userEmbeddings.findFirst({
@@ -207,7 +219,7 @@ export async function searchSimilarVideosHomepage(
   queryText: string,
   userId: number,
   limit: number = 2,
-  page: number = 1
+  page: number = 1,
 ): Promise<{
   results: VideoEmbedding[];
   totalItems: number;
@@ -217,7 +229,7 @@ export async function searchSimilarVideosHomepage(
   const pool = await getPool();
 
   // const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
-  const queryEmbedding: number[]=await getEmbeddings(queryText)
+  const queryEmbedding: number[] = await getEmbeddings(queryText);
 
   const { lastHourEmbedding, weeklyRoutineEmbedding } =
     await getLatestUserEmbeddings(userId);
@@ -228,10 +240,16 @@ export async function searchSimilarVideosHomepage(
   const weeklyRoutineEmbeddingNew =
     weeklyRoutineEmbedding?.embedding || new Array(DIM).fill(0);
 
+  const {
+    lastHour,
+    weekly,
+    query: queryWeight,
+  } = await getRecommendationWeights();
+
   const userEmbeddings = add(
-    multiply(lastHourEmbeddingNew, 0.5),
-    multiply(weeklyRoutineEmbeddingNew, 0.3),
-    multiply(queryEmbedding, 0.2)
+    multiply(lastHourEmbeddingNew, lastHour),
+    multiply(weeklyRoutineEmbeddingNew, weekly),
+    multiply(queryEmbedding, queryWeight),
   );
 
   const offset = (page - 1) * limit;
@@ -247,7 +265,6 @@ export async function searchSimilarVideosHomepage(
     ORDER BY embedding <-> $1::vector
     LIMIT $2 OFFSET $3;
   `;
-
   const embeddingArray = Array.isArray(userEmbeddings)
     ? (userEmbeddings as number[])
     : (userEmbeddings as any).toArray?.() || [userEmbeddings as number];
@@ -255,11 +272,73 @@ export async function searchSimilarVideosHomepage(
   const values = [`[${embeddingArray.join(",")}]`, limit, offset];
   const res: QueryResult<VideoEmbedding> = await pool.query(query, values);
 
+  // Log impressions (without embeddings now)
+  if (userId) {
+    try {
+      await prisma.recommendationLog.createMany({
+        data: res.rows.map((row) => ({
+          userId,
+          videoId: row.videoid,
+          type: "IMPRESSION",
+          combinedEmbedding: [],
+          queryEmbedding: [],
+          lastHourEmbedding: [],
+          weeklyEmbedding: [],
+        })),
+      });
+    } catch (error) {
+      console.error("Failed to log impressions:", error);
+    }
+  }
+
   return {
     results: res.rows,
     totalItems,
     totalPages,
     currentPage: page,
+  };
+}
+
+export async function getCalculatedUserEmbedding(
+  userId: number,
+  queryText: string,
+): Promise<{
+  combined: number[];
+  query: number[];
+  lastHour: number[];
+  weekly: number[];
+}> {
+  const queryEmbedding: number[] = await getEmbeddings(queryText);
+  const { lastHourEmbedding, weeklyRoutineEmbedding } =
+    await getLatestUserEmbeddings(userId);
+
+  const DIM = queryEmbedding.length;
+  const lastHourEmbeddingNew =
+    lastHourEmbedding?.embedding || new Array(DIM).fill(0);
+  const weeklyRoutineEmbeddingNew =
+    weeklyRoutineEmbedding?.embedding || new Array(DIM).fill(0);
+
+  const {
+    lastHour,
+    weekly,
+    query: queryWeight,
+  } = await getRecommendationWeights();
+
+  const userEmbeddings = add(
+    multiply(lastHourEmbeddingNew, lastHour),
+    multiply(weeklyRoutineEmbeddingNew, weekly),
+    multiply(queryEmbedding, queryWeight),
+  );
+
+  const combinedArray = Array.isArray(userEmbeddings)
+    ? (userEmbeddings as number[])
+    : (userEmbeddings as any).toArray?.() || [userEmbeddings as number];
+
+  return {
+    combined: combinedArray,
+    query: queryEmbedding,
+    lastHour: lastHourEmbeddingNew,
+    weekly: weeklyRoutineEmbeddingNew,
   };
 }
 
@@ -270,14 +349,13 @@ export async function deleteVideoEmbeddingsByVideoId(videoId: string) {
 }
 export async function updateVideoEmbedding(
   videoid: string,
-  newContent: string
+  newContent: string,
 ): Promise<boolean> {
   const pool = await getPool();
 
   try {
     // const newEmbedding: number[] = await embeddings.embedQuery(newContent);
-  const newEmbedding: number[]=await getEmbeddings(newContent)
-
+    const newEmbedding: number[] = await getEmbeddings(newContent);
 
     const updateQuery = `
       UPDATE videoembeddings
@@ -301,7 +379,7 @@ export async function updateVideoEmbedding(
 export async function storeShortEmbedding(
   videoid: string,
   content: string,
-  embedding: number[]
+  embedding: number[],
 ): Promise<number> {
   const pool = await getPool();
   const query = `
@@ -316,10 +394,10 @@ export async function storeShortEmbedding(
 
 export async function generateAndStoreShortEmbedding(
   videoid: string,
-  content: string
+  content: string,
 ): Promise<number> {
   // const embedding: number[] = await embeddings.embedQuery(content);
-  const embedding: number[]=await getEmbeddings(content)
+  const embedding: number[] = await getEmbeddings(content);
 
   const id: number = await storeShortEmbedding(videoid, content, embedding);
   console.log(`Stored short embedding with ID: ${id} for short: ${videoid}`);
@@ -328,7 +406,7 @@ export async function generateAndStoreShortEmbedding(
 export async function searchSimilarShortsHomepage(
   queryText: string,
   limit: number = 2,
-  page: number = 1
+  page: number = 1,
 ): Promise<{
   results: VideoEmbedding[];
   totalItems: number;
@@ -338,7 +416,7 @@ export async function searchSimilarShortsHomepage(
   const pool = await getPool();
 
   // const queryEmbedding: number[] = await embeddings.embedQuery(queryText);
-  const queryEmbedding: number[]=await getEmbeddings(queryText)
+  const queryEmbedding: number[] = await getEmbeddings(queryText);
 
   const offset = (page - 1) * limit;
 
@@ -373,14 +451,13 @@ export async function deleteShortEmbeddingsByVideoId(videoId: string) {
 }
 export async function updateShortEmbedding(
   videoid: string,
-  newContent: string
+  newContent: string,
 ): Promise<boolean> {
   const pool = await getPool();
 
   try {
     // const newEmbedding: number[] = await embeddings.embedQuery(newContent);
-    const newEmbedding: number[]=await getEmbeddings(newContent)
-
+    const newEmbedding: number[] = await getEmbeddings(newContent);
 
     const updateQuery = `
       UPDATE shortembeddings

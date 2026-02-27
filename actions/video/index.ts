@@ -12,6 +12,7 @@ import { htmlToText } from "html-to-text";
 import {
   deleteVideoEmbeddingsByVideoId,
   generateAndStoreVideoEmbedding,
+  getCalculatedUserEmbedding,
   searchSimilarVideosForVideo,
   searchSimilarVideosHomepage,
   updateVideoEmbedding,
@@ -35,7 +36,7 @@ const deleteVideoBunnyStream = async (libraryId: string, videoId: string) => {
         headers: {
           AccessKey: process.env.BUNNY_API_KEY as string,
         },
-      }
+      },
     );
     return response.data;
   } catch (error) {
@@ -54,7 +55,7 @@ const createVideoId = async (libraryId: string, fileName: string) => {
           AccessKey: process.env.BUNNY_API_KEY,
           "Content-Type": "application/json",
         },
-      }
+      },
     );
 
     const videoId = createResponse.data.guid;
@@ -70,7 +71,7 @@ export async function uploadBunnyVideo(
   formData: FormData,
   libraryId: string,
   videoId: string,
-  userId: number
+  userId: number,
 ): Promise<UploadResult> {
   const file = formData.get("file");
 
@@ -89,7 +90,7 @@ export async function uploadBunnyVideo(
           AccessKey: process.env.BUNNY_API_KEY,
           "Content-Type": "application/octet-stream",
         },
-      }
+      },
     );
 
     // await setTimeout(20000);
@@ -144,16 +145,16 @@ export async function uploadVideo(formData: FormData) {
         },
       },
     });
-    
-    console.log('started generating embeddings');
+
+    console.log("started generating embeddings");
     await generateAndStoreVideoEmbedding(videoId, text);
-    console.log('finished generating embeddings');
+    console.log("finished generating embeddings");
 
     await uploadBunnyVideo(
       formData,
       libraryId,
       videoId,
-      Number(session?.user.id)
+      Number(session?.user.id),
     );
 
     return { success: true, message: "Video uploaded successfully", video };
@@ -273,8 +274,8 @@ export async function getVideos(page: number = 1, limit: number = 20) {
       .map(
         (video) =>
           `Title: ${video.title} Description: ${htmlToText(
-            video.description
-          )} \n`
+            video.description,
+          )} \n`,
       )
       .join("");
 
@@ -282,7 +283,7 @@ export async function getVideos(page: number = 1, limit: number = 20) {
       fullText,
       Number(session.user.id),
       limit,
-      page
+      page,
     );
 
     const similarIds = similarVideos.results.map((v) => v.videoid);
@@ -488,7 +489,7 @@ export const createVideoComment = async (videoId: string, comment: string) => {
 export const getVideoComments = async (
   videoId: string,
   skip = 0,
-  take = 10
+  take = 10,
 ) => {
   try {
     const comments = await prisma.videoComment.findMany({
@@ -597,7 +598,7 @@ export const deleteVideoComment = async (commentId: number) => {
 
 export const addVideoCommentReply = async (
   commentId: number,
-  reply: string
+  reply: string,
 ) => {
   try {
     const session = await getServerSession(authOptions);
@@ -639,7 +640,7 @@ export const addVideoCommentReply = async (
 export const getVideoCommentReplies = async (
   commentId: number,
   skip: number,
-  take: number
+  take: number,
 ) => {
   try {
     const replies = await prisma.videoCommentReply.findMany({
@@ -711,7 +712,7 @@ export const getVideoRecommendationsForVideo = async (videoId: string) => {
       where: { videoId },
     });
     const text = `Title: ${video.title} Description : ${htmlToText(
-      video.description
+      video.description,
     )}`;
     const res = await searchSimilarVideosForVideo(text, 15, videoId);
     const videoIds = res.map((emb) => emb.videoid);
@@ -732,7 +733,7 @@ export const getVideoRecommendationsForVideo = async (videoId: string) => {
       },
     });
     const videoMap = new Map(
-      recommendedVideos.map((video) => [video.videoId, video])
+      recommendedVideos.map((video) => [video.videoId, video]),
     );
     const orderedVideos = videoIds
       .map((id) => videoMap.get(id))
@@ -758,6 +759,50 @@ export async function createVideoHistory(videoId: string) {
         videoId,
       },
     });
+
+    // Log recommendation click if it was recently recommended
+    const recentImpression = await prisma.recommendationLog.findFirst({
+      where: {
+        userId,
+        videoId,
+        type: "IMPRESSION",
+        createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) }, // Last 10 mins
+      },
+    });
+
+    if (recentImpression) {
+      // Calculate user embedding at the time of click
+      const historyRes = await retrieveUnique();
+      let fullText = "";
+      if (
+        historyRes.success &&
+        Array.isArray(historyRes.uniqueLast4WithVideo)
+      ) {
+        fullText = historyRes.uniqueLast4WithVideo
+          .map(
+            (video: any) =>
+              `Title: ${video.title} Description: ${htmlToText(
+                video.description,
+              )} \n`,
+          )
+          .join("");
+      }
+
+      const embeddings = await getCalculatedUserEmbedding(userId, fullText);
+
+      await prisma.recommendationLog.create({
+        data: {
+          userId,
+          videoId,
+          type: "CLICK",
+          combinedEmbedding: embeddings.combined,
+          queryEmbedding: embeddings.query,
+          lastHourEmbedding: embeddings.lastHour,
+          weeklyEmbedding: embeddings.weekly,
+        },
+      });
+    }
+
     return { success: true, history };
   } catch (error) {
     return { success: false, error: formatError(error) };
@@ -793,7 +838,7 @@ export const retrieveUnique = async () => {
       ORDER BY id DESC
       LIMIT 4;
       `,
-      userId
+      userId,
     );
 
     return { success: true, uniqueLast4WithVideo };
