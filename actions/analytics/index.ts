@@ -177,3 +177,28 @@ export async function getRecommendationAnalytics() {
     };
   }
 }
+
+export async function updateRecommendationWeights(weights: {
+  lastHour: number;
+  weekly: number;
+  query: number;
+}) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user?.isAdmin) {
+    throw new Error("Unauthorized: Admin access required.");
+  }
+
+  try {
+    const updated = await prisma.recommendationWeights.upsert({
+      where: { id: 1 },
+      update: weights,
+      create: { id: 1, ...weights },
+    });
+
+    return { success: true, weights: updated };
+  } catch (error) {
+    console.error("Failed to update weights:", error);
+    return { success: false, error: "Failed to update recommendation weights" };
+  }
+}

@@ -1,14 +1,12 @@
-import { AzureChatOpenAI } from "@langchain/openai";
+import { ChatGroq } from "@langchain/groq";
 
-let llmInstance: AzureChatOpenAI | null = null;
+let llmInstance: ChatGroq | null = null;
 
-export function getLLM(): AzureChatOpenAI {
+export function getLLM(): ChatGroq {
   if (!llmInstance) {
-    llmInstance = new AzureChatOpenAI({
-      azureOpenAIApiKey: process.env.AZURE_OPENAI_API_KEY,
-      azureOpenAIApiInstanceName: "kelsen-openai-test4",
-      azureOpenAIApiDeploymentName: "gpt-4o",
-      azureOpenAIApiVersion: "2024-08-01-preview",
+    llmInstance = new ChatGroq({
+      apiKey: process.env.GROQ_API_KEY,
+      model: "llama-3.3-70b-versatile",
       temperature: 0.7,
       maxTokens: 4096,
       timeout: undefined,

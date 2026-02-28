@@ -29,6 +29,7 @@ import {
   Check,
 } from "lucide-react";
 import { optimizeRecommendationWeights } from "@/actions/analytics/optimizer";
+import { updateRecommendationWeights } from "@/actions/analytics";
 
 const AcceptanceRateGauge = ({ value }: { value: number }) => {
   const percentage = value * 100;
@@ -105,6 +106,20 @@ const MetricCard = ({
 
 export default function RecommendationDashboard({ data }: { data: any }) {
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEditingWeights, setIsEditingWeights] = useState(false);
+  const [editedWeights, setEditedWeights] = useState({
+    lastHour: data?.metrics?.weights?.lastHour ?? 0.5,
+    weekly: data?.metrics?.weights?.weekly ?? 0.3,
+    query: data?.metrics?.weights?.query ?? 0.2,
+  });
+
+  React.useEffect(() => {
+    if (data?.metrics?.weights) {
+      setEditedWeights(data.metrics.weights);
+    }
+  }, [data?.metrics?.weights]);
+
   const [optResult, setOptResult] = useState<{
     success: boolean;
     message: string;
@@ -120,6 +135,9 @@ export default function RecommendationDashboard({ data }: { data: any }) {
       const result = await optimizeRecommendationWeights();
       setOptResult(result as any);
       if (result.success) {
+        if (result.weights) {
+          setEditedWeights(result.weights);
+        }
         setTimeout(() => setOptResult(null), 5000);
       }
     } catch (error) {
@@ -131,6 +149,37 @@ export default function RecommendationDashboard({ data }: { data: any }) {
       setIsOptimizing(false);
     }
   };
+
+  const handleSaveWeights = async () => {
+    setIsSaving(true);
+    try {
+      const result = await updateRecommendationWeights(editedWeights);
+      if (result.success) {
+        setOptResult({
+          success: true,
+          message: "Weights updated manually!",
+        });
+        setIsEditingWeights(false);
+        setTimeout(() => setOptResult(null), 5000);
+      } else {
+        setOptResult({
+          success: false,
+          message: result.error || "Failed to update weights.",
+        });
+      }
+    } catch (error) {
+      setOptResult({
+        success: false,
+        message: "Network error while saving weights.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const currentTotal =
+    editedWeights.lastHour + editedWeights.weekly + editedWeights.query;
+  const isSumCorrect = Math.abs(currentTotal - 1.0) < 0.001;
 
   if (!metrics) {
     return (
@@ -156,22 +205,59 @@ export default function RecommendationDashboard({ data }: { data: any }) {
         </div>
 
         <div className="flex flex-col items-end gap-3">
-          <button
-            onClick={handleOptimize}
-            disabled={isOptimizing}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all shadow-lg active:scale-95 ${
-              isOptimizing
-                ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                : "bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-200/50"
-            }`}
-          >
-            {isOptimizing ? (
-              <RefreshCw size={18} className="animate-spin" />
+          <div className="flex gap-2">
+            {!isEditingWeights ? (
+              <button
+                onClick={() => setIsEditingWeights(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-sm"
+              >
+                <Settings2 size={16} />
+                Manual Adjust
+              </button>
             ) : (
-              <Settings2 size={18} />
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setIsEditingWeights(false)}
+                  className="px-4 py-2 rounded-xl font-medium text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveWeights}
+                  disabled={isSaving || !isSumCorrect}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all shadow-sm active:scale-95 text-sm ${
+                    isSaving || !isSumCorrect
+                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  }`}
+                >
+                  {isSaving ? (
+                    <RefreshCw size={16} className="animate-spin" />
+                  ) : (
+                    <Check size={16} />
+                  )}
+                  Save Weights
+                </button>
+              </div>
             )}
-            {isOptimizing ? "Optimizing Weights..." : "Optimize Engine"}
-          </button>
+
+            <button
+              onClick={handleOptimize}
+              disabled={isOptimizing || isEditingWeights}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all shadow-lg active:scale-95 ${
+                isOptimizing || isEditingWeights
+                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                  : "bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-200/50"
+              }`}
+            >
+              {isOptimizing ? (
+                <RefreshCw size={18} className="animate-spin" />
+              ) : (
+                <Zap size={18} />
+              )}
+              {isOptimizing ? "Optimizing..." : "Optimize Engine"}
+            </button>
+          </div>
 
           <AnimatePresence>
             {optResult && (
@@ -193,6 +279,16 @@ export default function RecommendationDashboard({ data }: { data: any }) {
                 {optResult.message}
               </motion.div>
             )}
+            {!isSumCorrect && isEditingWeights && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-xs text-rose-500 font-medium"
+              >
+                Weights must sum to 100% (Current:{" "}
+                {(currentTotal * 100).toFixed(0)}%)
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
       </div>
@@ -201,35 +297,63 @@ export default function RecommendationDashboard({ data }: { data: any }) {
       <div className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-3 gap-8">
         {[
           {
+            key: "lastHour",
             label: "Last Hour Weight",
-            val: metrics.weights?.lastHour ?? 0.5,
+            val: isEditingWeights
+              ? editedWeights.lastHour
+              : (metrics.weights?.lastHour ?? 0.5),
             desc: "Recent activity bias",
           },
           {
+            key: "weekly",
             label: "Weekly Weight",
-            val: metrics.weights?.weekly ?? 0.3,
+            val: isEditingWeights
+              ? editedWeights.weekly
+              : (metrics.weights?.weekly ?? 0.3),
             desc: "Long-term routine bias",
           },
           {
+            key: "query",
             label: "Query Weight",
-            val: metrics.weights?.query ?? 0.2,
+            val: isEditingWeights
+              ? editedWeights.query
+              : (metrics.weights?.query ?? 0.2),
             desc: "Direct intent bias",
           },
         ].map((w, i) => (
-          <div key={i} className="flex flex-col gap-1">
+          <div key={i} className="flex flex-col gap-2">
             <div className="flex justify-between items-center text-sm">
               <span className="text-slate-500 font-medium">{w.label}</span>
               <span className="font-bold text-indigo-600">
                 {(w.val * 100).toFixed(0)}%
               </span>
             </div>
-            <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${w.val * 100}%` }}
-                className="h-full bg-indigo-500 rounded-full"
+
+            {isEditingWeights ? (
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={w.val}
+                onChange={(e) =>
+                  setEditedWeights({
+                    ...editedWeights,
+                    [w.key]: parseFloat(e.target.value),
+                  })
+                }
+                className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
-            </div>
+            ) : (
+              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${w.val * 100}%` }}
+                  className="h-full bg-indigo-500 rounded-full"
+                />
+              </div>
+            )}
+
             <span className="text-[10px] text-slate-400 italic font-medium">
               {w.desc}
             </span>

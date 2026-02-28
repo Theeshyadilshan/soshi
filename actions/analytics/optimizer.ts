@@ -51,12 +51,13 @@ export async function optimizeRecommendationWeights() {
       videoEmbeddingRes.rows.map((r) => [r.videoid, r.embedding]),
     );
 
-    // 3. Define weight candidates to test (Grid Search)
+    // 3. Define weight candidates to test (Grid Search with Min 10% per component)
     const candidates: { lastHour: number; weekly: number; query: number }[] =
       [];
-    for (let lh = 0; lh <= 10; lh++) {
-      for (let w = 0; w <= 10 - lh; w++) {
+    for (let lh = 1; lh <= 8; lh++) {
+      for (let w = 1; w <= 9 - lh; w++) {
         const q = 10 - lh - w;
+        if (q < 1) continue;
         candidates.push({
           lastHour: lh / 10,
           weekly: w / 10,
@@ -67,10 +68,22 @@ export async function optimizeRecommendationWeights() {
 
     // 4. Evaluate candidates against each click
     const candidateScores = new Array(candidates.length).fill(0);
+    let validLogsCount = 0;
 
     for (const log of logs) {
       const targetVec = videoEmbeddingMap.get(log.videoId);
       if (!targetVec) continue;
+
+      // Check if wearable signals exist for this log
+      const isLhZero =
+        !log.lastHourEmbedding || log.lastHourEmbedding.every((v) => v === 0);
+      const isWZero =
+        !log.weeklyEmbedding || log.weeklyEmbedding.every((v) => v === 0);
+
+      // If BOTH wearable signals are missing, this log provides NO signal for optimizing their weights
+      if (isLhZero && isWZero) continue;
+
+      validLogsCount++;
 
       // Use the exact components captured at the time of the click
       const lhVec = log.lastHourEmbedding;
@@ -120,6 +133,14 @@ export async function optimizeRecommendationWeights() {
       }
     }
 
+    if (validLogsCount === 0) {
+      return {
+        success: false,
+        error:
+          "No logs with valid wearable data found. Please sync your devices and click more videos before optimizing.",
+      };
+    }
+
     // 5. Find the winner
     let maxIdx = 0;
     for (let i = 1; i < candidateScores.length; i++) {
@@ -141,11 +162,7 @@ export async function optimizeRecommendationWeights() {
     return {
       success: true,
       weights: bestWeights,
-      message: `Strategy optimized! Focused on ${
-        bestWeights.lastHour > bestWeights.weekly
-          ? "Recent Activity"
-          : "Weekly Routine"
-      } (${(bestWeights.lastHour * 100).toFixed(0)}% / ${(bestWeights.weekly * 100).toFixed(0)}% / ${(bestWeights.query * 100).toFixed(0)}%)`,
+      message: `Strategy optimized! (Based on ${validLogsCount} verified interactions). Weights: ${(bestWeights.lastHour * 100).toFixed(0)}% / ${(bestWeights.weekly * 100).toFixed(0)}% / ${(bestWeights.query * 100).toFixed(0)}%`,
     };
   } catch (error) {
     console.error("Optimization failed:", error);
